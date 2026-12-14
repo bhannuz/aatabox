@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayZone Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px}
+h1{color:#e9c46a;text-align:center}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:600;height:48px;width:100%;border:0;border-radius:24px;background:#e9c46a;color:#0b2b22;cursor:pointer}
+button.alt{background:transparent;color:#e9c46a;border:1px solid #e9c46a}
+.card{background:#123a2f;border-radius:18px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;margin-top:12px}
+#msg{color:#ffb4a9;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Admin approvals</h1>
+<p id="msg" role="alert"></p>
+<button id="login" hidden>Log in with Google</button>
+<div id="list"></div>
+<button id="logout" class="alt" hidden>Log out</button>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Use the same config as index.html
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const say = text => $("msg").textContent = text;
+const DAYS = { day: 1, month: 30, life: 36500 };
+
+$("login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => say(e.message));
+$("logout").onclick = () => signOut(auth);
+
+function button(text, cls, fn) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.className = cls;
+  b.onclick = () => fn().catch(e => say(e.message));
+  return b;
+}
+
+function card(id, p) {
+  const box = document.createElement("div");
+  box.className = "card";
+  for (const line of [p.name, "Pass: " + p.plan, "UTR: " + p.utr]) {
+    const d = document.createElement("div");
+    d.textContent = line;
+    box.append(d);
+  }
+  const ref = doc(db, "passes", id);
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(
+    button("Approve", "", () => updateDoc(ref, {
+      status: "approved",
+      expiresAt: Timestamp.fromMillis(Date.now() + DAYS[p.plan] * 86400000)
+    })),
+    button("Reject", "alt", () => updateDoc(ref, { status: "rejected" }))
+  );
+  box.append(row);
+  return box;
+}
+
+let stop;
+onAuthStateChanged(auth, user => {
+  if (stop) stop();
+  say("");
+  $("list").replaceChildren();
+  $("login").hidden = !!user;
+  $("logout").hidden = !user;
+  if (!user) return;
+  const pending = query(collection(db, "passes"), where("status", "==", "pending"));
+  stop = onSnapshot(pending, snap => {
+    $("list").replaceChildren(...snap.docs.map(d => card(d.id, d.data())));
+    if (snap.empty) $("list").textContent = "No pending requests.";
+  }, () => say("This account is not the admin."));
+});
+</script>
+</body>
+</html>
