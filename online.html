@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:16px}h1{color:#e9c46a;margin:4px 0}a{color:#e9c46a}button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:22px;padding:12px 18px;margin:4px;background:#e9c46a;color:#0b2b22}button:disabled{opacity:.4}.card{display:inline-block;width:48px;padding:22px 0;margin:3px;border-radius:8px;background:#fff;color:#111;font-size:17px;font-weight:600}.red{color:#b00020}.sel{outline:4px solid #e9c46a}p{white-space:pre-line}</style>
+<title>Teen Patti online</title></head><body><main>
+<a href="index.html">Back to lobby</a><h1>Teen Patti online</h1><p id="msg">Connecting...</p>
+<div id="table"></div>
+<button id="deal">Deal</button><button id="show">Show cards</button></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyCa6VeAyeDG58QHbbq3l9LIsB2L8oq9FPA",
+  authDomain: "aatabox-483e2.firebaseapp.com",
+  projectId: "aatabox-483e2",
+  databaseURL: "https://aatabox-483e2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  appId: "1:995108381048:web:94c78e31347ca7620c688d"
+};
+
+const app = initializeApp(firebaseConfig);
+
+const R=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],S=["♠","♥","♣","♦"];
+const $=id=>document.getElementById(id);
+function newDeck(){const d=S.flatMap((_,s)=>R.map((_,r)=>({r,s})));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function el(c,tag="span"){const e=document.createElement(tag);e.className="card"+(c.s%2?" red":"");e.textContent=R[c.r]+S[c.s]+"\uFE0E";return e}
+const NAMES=["You","Computer 1","Computer 2"],TYPES=["High card","Pair","Colour","Sequence","Pure sequence","Trail"];
+// Returns [type, tiebreakers...]
+function rank(h){
+  const v=h.map(c=>c.r||13).sort((a,b)=>b-a); // ace = 13
+  const flush=h.every(c=>c.s===h[0].s);
+  const low=v.join()==="13,2,1";
+  const seq=low||(v[0]-v[1]===1&&v[1]-v[2]===1);
+  if(v[0]===v[2])return[5,v[0]];
+  if(seq){const top=low?12.5:v[0];return[flush?4:3,top]}
+  if(flush)return[2,...v];
+  if(v[0]===v[1])return[1,v[0],v[2]];
+  if(v[1]===v[2])return[1,v[1],v[0]];
+  return[0,...v];
+}
+const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+
+const say = t => $("msg").textContent = t;
+const room = ref(getDatabase(app), "matches/" + new URLSearchParams(location.search).get("m"));
+$("deal").onclick = () => { const d = newDeck(); update(room, { a_hand: d.slice(0, 3), b_hand: d.slice(3, 6), show: false }).catch(e => say(e.message)); };
+$("show").onclick = () => update(room, { show: true }).catch(e => say(e.message));
+onAuthStateChanged(getAuth(app), user => {
+  if (!user) return location.href = "index.html";
+  onValue(room, snap => {
+    const m = snap.val();
+    if (!m) return say("Game not found.");
+    const [mine, theirs] = m.a === user.uid ? ["a", "b"] : ["b", "a"];
+    $("show").disabled = !m.a_hand || m.show;
+    if (!m.a_hand) return say("Tap Deal once your friend has joined.");
+    $("table").replaceChildren(...[theirs, mine].map(k => {
+      const box = document.createElement("div"), title = document.createElement("div");
+      title.textContent = k === mine ? "You" : m["n" + k];
+      box.append(title, ...m[k + "_hand"].map(c => {
+        const e = el(c);
+        if (k !== mine && !m.show) { e.textContent = "?"; e.className = "card"; }
+        return e;
+      }));
+      return box;
+    }));
+    if (!m.show) return say("Cards dealt.");
+    const diff = cmp(rank(m[mine + "_hand"]), rank(m[theirs + "_hand"]));
+    say(diff > 0 ? "You win!" : diff < 0 ? m["n" + theirs] + " wins." : "Tie.");
+  }, () => say("Cannot open this game. Check the database rules."));
+});
+</script></body></html>
