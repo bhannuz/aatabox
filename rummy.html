@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rummy practice</title>
+<style>
+body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:16px}
+h1{color:#e9c46a;margin:4px 0}
+a{color:#e9c46a}
+button{font:inherit;cursor:pointer;border:0;border-radius:22px;padding:12px 18px;margin:4px;background:#e9c46a;color:#0b2b22;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.card{width:52px;height:76px;padding:0;margin:3px;border-radius:8px;background:#fff;color:#111;font-size:18px}
+.card.red{color:#b00020}
+.card.sel{outline:4px solid #e9c46a;transform:translateY(-8px)}
+.card:disabled{opacity:1}
+#msg{min-height:48px}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">Back to lobby</a>
+<h1>Rummy practice</h1>
+<p id="msg" role="status"></p>
+<div>
+  <button id="deck">Draw from deck</button>
+  <div>Discard pile (tap to take)</div>
+  <div id="pile"></div>
+</div>
+<p>Your hand</p>
+<div id="hand"></div>
+<button id="sort">Sort</button>
+<button id="discard">Discard</button>
+<button id="declare">Declare</button>
+<button id="new">New game</button>
+<p>13 cards, no jokers. To win, group all cards into sets or sequences of 3 or more, with at least 2 sequences. Select the spare card, then tap Declare.</p>
+</main>
+
+<script>
+const R = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], S = ["♠","♥","♣","♦"];
+const $ = id => document.getElementById(id);
+let deck, pile, me, bot, drawn, sel, over;
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Returns "seq", "set" or null
+function groupType(g) {
+  if (g.length < 3) return null;
+  if (g.every(c => c.r === g[0].r))
+    return g.length <= 4 && new Set(g.map(c => c.s)).size === g.length ? "set" : null;
+  if (!g.every(c => c.s === g[0].s)) return null;
+  const run = ranks => ranks.sort((a, b) => a - b).every((v, i) => !i || v === ranks[i - 1] + 1);
+  return run(g.map(c => c.r)) || run(g.map(c => c.r || 13)) ? "seq" : null;
+}
+
+function isWin(cards) {
+  const groups = [];
+  for (let m = 1; m < 1 << cards.length; m++) {
+    const t = groupType(cards.filter((_, i) => m >> i & 1));
+    if (t) groups.push([m, t === "seq" ? 1 : 0]);
+  }
+  const memo = new Map([[0, 0]]);
+  const best = left => {
+    if (memo.has(left)) return memo.get(left);
+    const low = left & -left;
+    let max = -99;
+    for (const [m, seq] of groups)
+      if (m & low && (m & left) === m) max = Math.max(max, seq + best(left ^ m));
+    memo.set(left, max);
+    return max;
+  };
+  return best((1 << cards.length) - 1) >= 2;
+}
+
+function draw() {
+  if (!deck.length) deck = shuffle(pile.splice(0, pile.length - 1));
+  return deck.pop();
+}
+
+function cardEl(c, fn, selected) {
+  const b = document.createElement("button");
+  b.className = "card" + (c.s % 2 ? " red" : "") + (selected ? " sel" : "");
+  b.textContent = R[c.r] + S[c.s] + "\uFE0E";
+  b.onclick = fn;
+  b.disabled = !fn;
+  return b;
+}
+
+function render() {
+  const top = pile[pile.length - 1];
+  $("pile").replaceChildren(...(top ? [cardEl(top, !drawn && !over ? takePile : null)] : []));
+  $("hand").replaceChildren(...me.map(c => cardEl(c, over ? null : () => { sel = c; render(); }, c === sel)));
+  $("deck").disabled = drawn || over;
+  $("discard").disabled = $("declare").disabled = !drawn || !sel || over;
+}
+
+const say = t => $("msg").textContent = t;
+function took(c) { me.push(c); drawn = true; say("Select a card to discard."); render(); }
+function takePile() { took(pile.pop()); }
+
+function botTurn() {
+  bot.push(draw());
+  for (let i = 0; i < bot.length; i++) {
+    if (isWin(bot.filter((_, j) => j !== i))) {
+      over = true;
+      return say("Computer declared and won.");
+    }
+  }
+  const score = c => bot.filter(o => o !== c && (o.r === c.r || (o.s === c.s && Math.abs(o.r - c.r) <= 2))).length;
+  const worst = bot.reduce((w, c) => score(c) < score(w) ? c : w);
+  pile.push(bot.splice(bot.indexOf(worst), 1)[0]);
+  say("Your turn. Draw a card.");
+}
+
+$("deck").onclick = () => took(draw());
+$("sort").onclick = () => { me.sort((a, b) => a.s - b.s || a.r - b.r); render(); };
+$("discard").onclick = () => {
+  pile.push(me.splice(me.indexOf(sel), 1)[0]);
+  sel = null;
+  drawn = false;
+  botTurn();
+  render();
+};
+$("declare").onclick = () => {
+  if (!isWin(me.filter(c => c !== sel))) return say("Not a valid hand yet. Keep playing.");
+  over = true;
+  say("You won!");
+  render();
+};
+$("new").onclick = start;
+
+function start() {
+  deck = shuffle(S.flatMap((_, s) => R.map((_, r) => ({ r, s }))));
+  me = deck.splice(0, 13);
+  bot = deck.splice(0, 13);
+  pile = [deck.pop()];
+  drawn = over = false;
+  sel = null;
+  say("Your turn. Draw a card.");
+  render();
+}
+start();
+</script>
+</body>
+</html>

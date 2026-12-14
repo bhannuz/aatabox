@@ -57,7 +57,7 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 <section id="lobby" hidden>
   <p class="muted" id="who"></p>
   <div class="grid">
-    <button>Rummy</button><button>Teen Patti</button>
+    <button onclick="location.href='rummy.html'">Rummy</button><button>Teen Patti</button>
     <button>Bluff</button><button>29</button>
   </div>
 </section>
@@ -109,12 +109,17 @@ $("send").onclick = run(async () => {
   catch (e) { say("Could not submit. Check that this UTR was not already used."); }
 });
 
+const ADMIN_UID = "bS5enBJnuJRzZ9GDzGhmTKlZP7G3";
 let stop;
 onAuthStateChanged(auth, user => {
   if (stop) stop();
   say("");
   $("logout").hidden = !user;
   if (!user) return show("login");
+  if (user.uid === ADMIN_UID) {
+    $("who").textContent = "Admin test mode";
+    return show("lobby");
+  }
   stop = onSnapshot(doc(db, "passes", user.uid), snap => {
     const p = snap.data();
     const active = p?.status === "approved" && p.expiresAt?.toMillis() > Date.now();
