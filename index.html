@@ -56,9 +56,10 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 
 <section id="lobby" hidden>
   <p class="muted" id="who"></p>
+  <div class="box" id="online">Checking who is online...</div>
   <div class="grid">
-    <button onclick="location.href='rummy.html'">Rummy</button><button>Teen Patti</button>
-    <button>Bluff</button><button>29</button>
+    <button onclick="location.href='rummy.html'">Rummy</button><button onclick="location.href='teenpatti.html'">Teen Patti</button>
+    <button onclick="location.href='bluff.html'">Bluff</button><button disabled>29 (coming soon)</button>
   </div>
 </section>
 
@@ -68,6 +69,7 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, push, set, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getFirestore, doc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase web config here
@@ -75,21 +77,48 @@ const firebaseConfig = {
   apiKey: "AIzaSyCa6VeAyeDG58QHbbq3l9LIsB2L8oq9FPA",
   authDomain: "aatabox-483e2.firebaseapp.com",
   projectId: "aatabox-483e2",
+  databaseURL: "https://aatabox-483e2-default-rtdb.asia-southeast1.firebasedatabase.app",
   appId: "1:995108381048:web:94c78e31347ca7620c688d"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const rtdb = getDatabase(app);
+
+// Online presence: one entry per open lobby tab, removed automatically on disconnect
+let stops = [], me = null;
+function goOnline() {
+  if (stops.length) return;
+  const failed = () => $("online").textContent = "Online count unavailable";
+  stops = [
+    onValue(ref(rtdb, ".info/connected"), async snap => {
+      if (!snap.val() || !auth.currentUser) return;
+      me = push(ref(rtdb, "presence/" + auth.currentUser.uid));
+      await onDisconnect(me).remove();
+      await set(me, true);
+    }),
+    onValue(ref(rtdb, "presence"), snap => $("online").textContent = "Players online: " + snap.size, failed)
+  ];
+}
+async function goOffline() {
+  stops.forEach(f => f());
+  stops = [];
+  if (me && auth.currentUser) await remove(me);
+  me = null;
+}
 const $ = id => document.getElementById(id);
-const show = id => ["login","pay","wait","lobby"].forEach(s => $(s).hidden = s !== id);
+const show = id => {
+  ["login","pay","wait","lobby"].forEach(s => $(s).hidden = s !== id);
+  (id === "lobby" ? goOnline() : goOffline());
+};
 const say = text => $("msg").textContent = text;
 const run = fn => async () => { say(""); try { await fn(); } catch (e) { say(e.message); } };
 
 $("google").onclick = run(() => signInWithPopup(auth, new GoogleAuthProvider()));
 $("signin").onclick = run(() => signInWithEmailAndPassword(auth, $("email").value, $("password").value));
 $("signup").onclick = run(() => createUserWithEmailAndPassword(auth, $("email").value, $("password").value));
-$("logout").onclick = run(() => signOut(auth));
+$("logout").onclick = run(async () => { await goOffline(); await signOut(auth); });
 
 $("send").onclick = run(async () => {
   const utr = $("utr").value.trim();

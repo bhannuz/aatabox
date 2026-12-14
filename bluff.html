@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:16px}h1{color:#e9c46a;margin:4px 0}a{color:#e9c46a}button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:22px;padding:12px 18px;margin:4px;background:#e9c46a;color:#0b2b22}button:disabled{opacity:.4}.card{display:inline-block;width:48px;padding:22px 0;margin:3px;border-radius:8px;background:#fff;color:#111;font-size:17px;font-weight:600}.red{color:#b00020}.sel{outline:4px solid #e9c46a}p{white-space:pre-line}</style>
+<title>Bluff practice</title></head><body><main>
+<a href="index.html">Back to lobby</a><h1>Bluff practice</h1><p id="msg"></p>
+<div id="info"></div><div id="hand"></div>
+<button id="play">Play selected</button><button id="call">Call bluff</button><button id="new">New game</button>
+<p>Play 1 to 4 cards face down as the rank asked. You may bluff. If a bluff is called, the liar takes the pile; a wrong call means the caller takes it. A final play is checked automatically. First to empty their hand wins.</p></main>
+<script>
+const R=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],S=["♠","♥","♣","♦"];
+const $=id=>document.getElementById(id);
+function newDeck(){const d=S.flatMap((_,s)=>R.map((_,r)=>({r,s})));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function el(c,tag="span"){const e=document.createElement(tag);e.className="card"+(c.s%2?" red":"");e.textContent=R[c.r]+S[c.s]+"\uFE0E";return e}
+const NAMES=["You","Computer 1","Computer 2"];
+let hands,pile,need,last,sel,over,log;
+const truthful=()=>last.cards.every(c=>c.r===last.rank);
+function take(p){hands[p].push(...pile);pile=[];sort()}
+function sort(){hands[0].sort((a,b)=>a.r-b.r)}
+function play(p,cards){
+  hands[p]=hands[p].filter(c=>!cards.includes(c));
+  pile.push(...cards);
+  last={p,cards,rank:need};
+  log.push(NAMES[p]+" played "+cards.length+" as "+R[need]+".");
+  need=(need+1)%13;
+  if(!hands[p].length){
+    if(truthful()){over=true;log.push(NAMES[p]+" won!")}
+    else{log.push("Last play was a bluff. Cards go back.");take(p);last=null}
+  }
+}
+function call(p){
+  const loser=truthful()?p:last.p;
+  log.push(NAMES[p]+" called bluff. "+NAMES[loser]+" took the pile.");
+  take(loser);last=null;
+}
+function bots(){
+  for(const p of [1,2]){
+    if(over)break;
+    const have=r=>hands[p].filter(c=>c.r===r);
+    if(last&&(have(last.rank).length+last.cards.length>4||Math.random()<.2))call(p);
+    const match=have(need);
+    play(p,match.length?match:[hands[p][Math.floor(Math.random()*hands[p].length)]]);
+  }
+}
+function render(){
+  $("msg").textContent=log.slice(-6).join("\n")+(over?"":"\nYour turn: play as "+R[need]+".");
+  $("info").textContent="Pile "+pile.length+" | Computer 1: "+hands[1].length+" | Computer 2: "+hands[2].length;
+  $("hand").replaceChildren(...hands[0].map(c=>{
+    const b=el(c,"button");if(sel.has(c))b.classList.add("sel");
+    b.onclick=()=>{if(sel.has(c))sel.delete(c);else if(sel.size<4)sel.add(c);render()};
+    return b;
+  }));
+  $("play").disabled=over||!sel.size;
+  $("call").disabled=over||!last;
+}
+$("play").onclick=()=>{log=[];play(0,[...sel]);sel.clear();bots();render()};
+$("call").onclick=()=>{log=[];call(0);render()};
+function start(){const d=newDeck();hands=[[],[],[]];d.forEach((c,i)=>hands[i%3].push(c));sort();pile=[];need=0;last=null;sel=new Set();over=false;log=[];render()}
+$("new").onclick=start;
+start();
+</script></body></html>

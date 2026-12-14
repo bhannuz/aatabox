@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:16px}h1{color:#e9c46a;margin:4px 0}a{color:#e9c46a}button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:22px;padding:12px 18px;margin:4px;background:#e9c46a;color:#0b2b22}button:disabled{opacity:.4}.card{display:inline-block;width:48px;padding:22px 0;margin:3px;border-radius:8px;background:#fff;color:#111;font-size:17px;font-weight:600}.red{color:#b00020}.sel{outline:4px solid #e9c46a}p{white-space:pre-line}</style>
+<title>Teen Patti practice</title></head><body><main>
+<a href="index.html">Back to lobby</a><h1>Teen Patti practice</h1><p id="msg"></p>
+<div id="table"></div>
+<button id="deal">Deal</button><button id="show">Show cards</button>
+<p>Practice only: no chips, no betting.</p></main>
+<script>
+const R=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],S=["♠","♥","♣","♦"];
+const $=id=>document.getElementById(id);
+function newDeck(){const d=S.flatMap((_,s)=>R.map((_,r)=>({r,s})));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function el(c,tag="span"){const e=document.createElement(tag);e.className="card"+(c.s%2?" red":"");e.textContent=R[c.r]+S[c.s]+"\uFE0E";return e}
+const NAMES=["You","Computer 1","Computer 2"],TYPES=["High card","Pair","Colour","Sequence","Pure sequence","Trail"];
+let hands,wins=[0,0,0],open;
+// Returns [type, tiebreakers...]
+function rank(h){
+  const v=h.map(c=>c.r||13).sort((a,b)=>b-a); // ace = 13
+  const flush=h.every(c=>c.s===h[0].s);
+  const low=v.join()==="13,2,1";
+  const seq=low||(v[0]-v[1]===1&&v[1]-v[2]===1);
+  if(v[0]===v[2])return[5,v[0]];
+  if(seq){const top=low?12.5:v[0];return[flush?4:3,top]}
+  if(flush)return[2,...v];
+  if(v[0]===v[1])return[1,v[0],v[2]];
+  if(v[1]===v[2])return[1,v[1],v[0]];
+  return[0,...v];
+}
+const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+function render(){
+  $("table").replaceChildren(...hands.map((h,i)=>{
+    const d=document.createElement("div"),t=document.createElement("div");
+    t.textContent=NAMES[i]+" - wins "+wins[i]+(open?" - "+TYPES[rank(h)[0]]:"");
+    d.append(t,...h.map(c=>{const e=el(c);if(i&&!open){e.textContent="?";e.className="card"}return e}));
+    return d;
+  }));
+  $("show").disabled=open;
+}
+function deal(){const d=newDeck();hands=[0,1,2].map(()=>d.splice(0,3));open=false;$("msg").textContent="Your cards are dealt.";render()}
+$("deal").onclick=deal;
+$("show").onclick=()=>{
+  open=true;
+  const ranks=hands.map(rank),best=[...ranks].sort(cmp)[2];
+  const w=ranks.map((r,i)=>i).filter(i=>!cmp(ranks[i],best));
+  w.forEach(i=>wins[i]++);
+  $("msg").textContent=w.map(i=>NAMES[i]).join(" and ")+(w.length>1?" tie.":w[0]?" wins.":" win.");
+  render();
+};
+deal();
+</script></body></html>
