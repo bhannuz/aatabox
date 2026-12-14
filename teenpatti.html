@@ -27,6 +27,13 @@ function rank(h){
   return[0,...v];
 }
 const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+function record(game, won) {
+  const key = "pz_stats_" + localStorage.getItem("pz_uid");
+  const all = JSON.parse(localStorage.getItem(key) || "{}");
+  const g = all[game] || (all[game] = { w: 0, l: 0 });
+  won ? g.w++ : g.l++;
+  localStorage.setItem(key, JSON.stringify(all));
+}
 function render(){
   $("table").replaceChildren(...hands.map((h,i)=>{
     const d=document.createElement("div"),t=document.createElement("div");
@@ -43,6 +50,7 @@ $("show").onclick=()=>{
   const ranks=hands.map(rank),best=[...ranks].sort(cmp)[2];
   const w=ranks.map((r,i)=>i).filter(i=>!cmp(ranks[i],best));
   w.forEach(i=>wins[i]++);
+  if(!w.includes(0))record("teenpatti",false);else if(w.length===1)record("teenpatti",true);
   $("msg").textContent=w.map(i=>NAMES[i]).join(" and ")+(w.length>1?" tie.":w[0]?" wins.":" win.");
   render();
 };

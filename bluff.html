@@ -16,6 +16,13 @@ let hands,pile,need,last,sel,over,log;
 const truthful=()=>last.cards.every(c=>c.r===last.rank);
 function take(p){hands[p].push(...pile);pile=[];sort()}
 function sort(){hands[0].sort((a,b)=>a.r-b.r)}
+function record(game, won) {
+  const key = "pz_stats_" + localStorage.getItem("pz_uid");
+  const all = JSON.parse(localStorage.getItem(key) || "{}");
+  const g = all[game] || (all[game] = { w: 0, l: 0 });
+  won ? g.w++ : g.l++;
+  localStorage.setItem(key, JSON.stringify(all));
+}
 function play(p,cards){
   hands[p]=hands[p].filter(c=>!cards.includes(c));
   pile.push(...cards);
@@ -23,7 +30,7 @@ function play(p,cards){
   log.push(NAMES[p]+" played "+cards.length+" as "+R[need]+".");
   need=(need+1)%13;
   if(!hands[p].length){
-    if(truthful()){over=true;log.push(NAMES[p]+" won!")}
+    if(truthful()){over=true;log.push(NAMES[p]+" won!");record("bluff",p===0)}
     else{log.push("Last play was a bluff. Cards go back.");take(p);last=null}
   }
 }

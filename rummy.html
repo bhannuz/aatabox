@@ -42,6 +42,13 @@ const R = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], S = ["â™ ","â™
 const $ = id => document.getElementById(id);
 let deck, pile, me, bot, drawn, sel, over;
 
+function record(game, won) {
+  const key = "pz_stats_" + localStorage.getItem("pz_uid");
+  const all = JSON.parse(localStorage.getItem(key) || "{}");
+  const g = all[game] || (all[game] = { w: 0, l: 0 });
+  won ? g.w++ : g.l++;
+  localStorage.setItem(key, JSON.stringify(all));
+}
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -110,6 +117,7 @@ function botTurn() {
   for (let i = 0; i < bot.length; i++) {
     if (isWin(bot.filter((_, j) => j !== i))) {
       over = true;
+      record("rummy", false);
       return say("Computer declared and won.");
     }
   }
@@ -131,6 +139,7 @@ $("discard").onclick = () => {
 $("declare").onclick = () => {
   if (!isWin(me.filter(c => c !== sel))) return say("Not a valid hand yet. Keep playing.");
   over = true;
+  record("rummy", true);
   say("You won!");
   render();
 };

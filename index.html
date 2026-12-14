@@ -23,6 +23,15 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 #msg{color:#ffb4a9;text-align:center;min-height:24px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid button{height:110px;background:var(--panel);color:var(--gold);border:1px solid var(--gold)}
+.grid button{height:150px;border-radius:20px;background:linear-gradient(160deg,var(--c),#0b2b22);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 18px #0007;transition:transform .15s}
+.grid button:hover:enabled{transform:translateY(-4px)}
+.grid button:disabled{opacity:.55}
+.grid i{font-style:normal;font-size:48px;line-height:1.1;color:var(--gold)}
+.grid small{font-weight:400;color:var(--muted)}
+.profile{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--gold);overflow-wrap:anywhere}
+#avatar{flex:none;width:56px;height:56px;border-radius:50%;background:var(--gold);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600}
+#who{font-size:13px;color:var(--muted);white-space:pre-line}
+table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -58,12 +67,12 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 </section>
 
 <section id="lobby" hidden>
-  <p class="muted" id="who"></p>
+  <div class="box profile"><span id="avatar"></span><div><b id="pname"></b><div id="who"></div></div></div>
   <div class="box" id="online">Checking who is online...</div>
   <div class="grid">
-    <button onclick="location.href='rummy.html'">Rummy</button><button onclick="location.href='teenpatti.html'">Teen Patti</button>
-    <button onclick="location.href='bluff.html'">Bluff</button><button disabled>29 (coming soon)</button>
+    <button style="--c:#1f6b52" onclick="location.href='rummy.html'"><i>♠&#xFE0E;</i>Rummy<small>13 cards</small></button><button style="--c:#8c2036" onclick="location.href='teenpatti.html'"><i>♥&#xFE0E;</i>Teen Patti<small>3 cards</small></button><button style="--c:#33428a" onclick="location.href='bluff.html'"><i>♣&#xFE0E;</i>Bluff<small>Call it out</small></button><button style="--c:#7a5216" disabled><i>♦&#xFE0E;</i>29<small>Coming soon</small></button>
   </div>
+  <div class="box" id="stats"></div>
 </section>
 
 <button id="logout" class="alt" hidden style="margin-top:16px">Log out</button>
@@ -119,6 +128,22 @@ async function goOffline() {
   me = null;
 }
 const $ = id => document.getElementById(id);
+function profile(name, info) {
+  const uid = auth.currentUser.uid;
+  localStorage.setItem("pz_uid", uid);
+  $("pname").textContent = name;
+  $("avatar").textContent = name[0].toUpperCase();
+  $("who").textContent = auth.currentUser.email + "\n" + info;
+  const all = JSON.parse(localStorage.getItem("pz_stats_" + uid) || "{}");
+  const rows = [["rummy", "Rummy"], ["teenpatti", "Teen Patti"], ["bluff", "Bluff"]].map(([k, label]) => {
+    const g = all[k] || { w: 0, l: 0 };
+    return `<tr><td>${label}</td><td>${g.w + g.l}</td><td>${g.w}</td><td>${g.l}</td></tr>`;
+  });
+  $("stats").innerHTML = "<b>Your record on this device</b><table><tr><th></th><th>Played</th><th>Won</th><th>Lost</th></tr>" + rows.join("") + "</table>";
+}
+// refresh the record when returning with the Back button
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+
 const show = id => {
   ["login","pay","wait","lobby"].forEach(s => $(s).hidden = s !== id);
   (id === "lobby" ? goOnline() : goOffline());
@@ -159,7 +184,7 @@ onAuthStateChanged(auth, user => {
   $("logout").hidden = !user;
   if (!user) return show("login");
   if (user.uid === ADMIN_UID) {
-    $("who").textContent = "Admin test mode";
+    profile(user.displayName || "Admin", "Admin test mode");
     return show("lobby");
   }
   const update = snap => {
@@ -169,7 +194,7 @@ onAuthStateChanged(auth, user => {
     const active = p?.status === "approved" && p.expiresAt?.toMillis() > Date.now();
     if (active) {
       const end = p.expiresAt.toDate();
-      $("who").textContent = "Welcome, " + p.name + ". Your plan ends " + end.toLocaleString("en-IN");
+      profile(p.name.split("@")[0], (p.plan === "day" ? "Day pass, ₹500" : "Monthly pass, ₹12,000") + "\nValid till " + end.toLocaleString("en-IN"));
       // recheck at expiry (browsers cap timers at about 24 days)
       timer = setTimeout(() => update(snap), Math.min(end - Date.now() + 1000, 2147483647));
       return show("lobby");
