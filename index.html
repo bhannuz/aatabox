@@ -18,6 +18,7 @@ input,select{background:var(--panel);color:#fff;border:1px solid #5f8f7e}
 button{border:0;border-radius:24px;background:var(--gold);color:var(--bg);font-weight:600;cursor:pointer}
 button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)}
 .box{background:var(--panel);border-radius:18px;padding:16px;text-align:center}
+#online{white-space:pre-line}
 .muted{color:var(--muted);text-align:center;font-size:14px}
 #msg{color:#ffb4a9;text-align:center;min-height:24px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -30,6 +31,7 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 <p id="msg" role="alert"></p>
 
 <section id="login" hidden>
+  <div class="box"><b>Plans</b><br>Day pass: ₹500 for 24 hours<br>Monthly pass: ₹12,000 for 30 days</div>
   <button id="google">Continue with Google</button>
   <input id="email" type="email" placeholder="Email" aria-label="Email">
   <input id="password" type="password" placeholder="Password" aria-label="Password">
@@ -38,11 +40,12 @@ button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)
 </section>
 
 <section id="pay" hidden>
+  <div class="box" id="expired" hidden></div>
+  <div class="box"><b>Plans</b><br>Day pass: ₹500 for 24 hours<br>Monthly pass: ₹12,000 for 30 days</div>
   <div class="box">Pay to UPI ID<br><b>[YOUR UPI ID]</b></div>
   <select id="plan" aria-label="Pass">
-    <option value="day">Day pass - ₹[PRICE]</option>
-    <option value="month">Monthly pass - ₹[PRICE]</option>
-    <option value="life">Lifetime access - ₹[PRICE]</option>
+    <option value="day">Day pass - ₹500</option>
+    <option value="month">Monthly pass - ₹12,000</option>
   </select>
   <input id="utr" inputmode="numeric" maxlength="12" placeholder="12-digit UTR number" aria-label="UPI transaction reference">
   <button id="send">Submit for approval</button>
@@ -96,9 +99,17 @@ function goOnline() {
       if (!snap.val() || !auth.currentUser) return;
       me = push(ref(rtdb, "presence/" + auth.currentUser.uid));
       await onDisconnect(me).remove();
-      await set(me, true);
+      // show the name only, never the full email address
+      await set(me, auth.currentUser.displayName || auth.currentUser.email.split("@")[0]);
     }),
-    onValue(ref(rtdb, "presence"), snap => $("online").textContent = "Players online: " + snap.size, failed)
+    onValue(ref(rtdb, "presence"), snap => {
+      // one line per player, even with several tabs open
+      const names = Object.entries(snap.val() || {}).map(([uid, tabs]) => {
+        const name = Object.values(tabs).find(v => typeof v === "string") || "Player";
+        return uid === auth.currentUser?.uid ? name + " (you)" : name;
+      });
+      $("online").textContent = "Players online: " + names.length + "\n" + names.join("\n");
+    }, failed)
   ];
 }
 async function goOffline() {
@@ -139,9 +150,11 @@ $("send").onclick = run(async () => {
 });
 
 const ADMIN_UID = "bS5enBJnuJRzZ9GDzGhmTKlZP7G3";
-let stop;
+let stop, timer;
 onAuthStateChanged(auth, user => {
   if (stop) stop();
+  clearTimeout(timer);
+  $("expired").hidden = true;
   say("");
   $("logout").hidden = !user;
   if (!user) return show("login");
@@ -149,11 +162,16 @@ onAuthStateChanged(auth, user => {
     $("who").textContent = "Admin test mode";
     return show("lobby");
   }
-  stop = onSnapshot(doc(db, "passes", user.uid), snap => {
+  const update = snap => {
+    clearTimeout(timer);
+    $("expired").hidden = true;
     const p = snap.data();
     const active = p?.status === "approved" && p.expiresAt?.toMillis() > Date.now();
     if (active) {
-      $("who").textContent = "Welcome, " + p.name;
+      const end = p.expiresAt.toDate();
+      $("who").textContent = "Welcome, " + p.name + ". Your plan ends " + end.toLocaleString("en-IN");
+      // recheck at expiry (browsers cap timers at about 24 days)
+      timer = setTimeout(() => update(snap), Math.min(end - Date.now() + 1000, 2147483647));
       return show("lobby");
     }
     if (p?.status === "pending") {
@@ -161,8 +179,14 @@ onAuthStateChanged(auth, user => {
       return show("wait");
     }
     if (p?.status === "rejected") say("Payment not verified. Submit a correct UTR.");
+    if (p?.status === "approved") {
+      $("expired").hidden = false;
+      $("expired").textContent = "Your " + (p.plan === "day" ? "day" : "monthly") + " pass expired on " +
+        p.expiresAt.toDate().toLocaleString("en-IN") + ". Renew below.";
+    }
     show("pay");
-  }, e => say(e.message));
+  };
+  stop = onSnapshot(doc(db, "passes", user.uid), update, e => say(e.message));
 });
 </script>
 </body>
