@@ -82,7 +82,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-
 </section>
 
 <section id="admin" hidden>
-  <button id="adminBack" class="alt">Back to lobby</button>
+  <button id="adminBack" class="alt">Go to games</button>
   <div id="adminList"></div>
 </section>
 
@@ -290,7 +290,7 @@ onAuthStateChanged(auth, user => {
   if (user.uid === ADMIN_UID) {
     profile(user.displayName || "Admin", "Admin test mode");
     startAdmin();
-    return show("lobby");
+    return show("admin");
   }
   const update = snap => {
     clearTimeout(timer);
