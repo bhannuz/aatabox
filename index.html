@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PlayZone</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b2b22">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;600&display=swap">
 <style>
 :root{--bg:#0b2b22;--panel:#123a2f;--gold:#e9c46a;--muted:#b9d1c8}
@@ -36,6 +40,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-
 </head>
 <body>
 <main>
+<img src="logo.png" alt="PlayZone" width="120" height="120" style="display:block;margin:0 auto;border-radius:24px">
 <h1>PlayZone</h1>
 <p id="msg" role="alert"></p>
 
@@ -69,10 +74,16 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-
 <section id="lobby" hidden>
   <div class="box profile"><span id="avatar"></span><div><b id="pname"></b><div id="who"></div></div></div>
   <div class="box" id="online">Checking who is online...</div>
+  <button id="adminBtn" hidden></button>
   <div class="grid">
     <button style="--c:#1f6b52" onclick="location.href='rummy.html'"><i>♠&#xFE0E;</i>Rummy<small>13 cards</small></button><button style="--c:#8c2036" onclick="location.href='teenpatti.html'"><i>♥&#xFE0E;</i>Teen Patti<small>3 cards</small></button><button style="--c:#33428a" onclick="location.href='bluff.html'"><i>♣&#xFE0E;</i>Bluff<small>Call it out</small></button><button style="--c:#7a5216" disabled><i>♦&#xFE0E;</i>29<small>Coming soon</small></button>
   </div>
   <div class="box" id="stats"></div>
+</section>
+
+<section id="admin" hidden>
+  <button id="adminBack" class="alt">Back to lobby</button>
+  <div id="adminList"></div>
 </section>
 
 <button id="logout" class="alt" hidden style="margin-top:16px">Log out</button>
@@ -83,7 +94,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, onValue, push, set, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getFirestore, doc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, collection, onSnapshot, updateDoc, Timestamp, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase web config here
 const firebaseConfig = {
@@ -186,8 +197,8 @@ function profile(name, info) {
 addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 const show = id => {
-  ["login","pay","wait","lobby"].forEach(s => $(s).hidden = s !== id);
-  (id === "lobby" ? goOnline() : goOffline());
+  ["login","pay","wait","lobby","admin"].forEach(s => $(s).hidden = s !== id);
+  (id === "lobby" || id === "admin" ? goOnline() : goOffline());
 };
 const say = text => $("msg").textContent = text;
 const run = fn => async () => { say(""); try { await fn(); } catch (e) {
@@ -223,16 +234,62 @@ $("send").onclick = run(async () => {
 });
 
 const ADMIN_UID = "bS5enBJnuJRzZ9GDzGhmTKlZP7G3";
+const DAYS = { day: 1, month: 30 };
+let adminStop;
+
+function adminButton(text, cls, fn) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.className = cls;
+  b.onclick = () => fn().catch(e => say(e.message));
+  return b;
+}
+function requestCard(id, p) {
+  const box = document.createElement("div");
+  box.className = "box";
+  box.style.cssText = "text-align:left;margin-top:12px;overflow-wrap:anywhere";
+  for (const line of [p.name, "Pass: " + p.plan, "UTR: " + p.utr, "Status: " + p.status,
+      "Requested: " + (p.createdAt?.toDate().toLocaleString("en-IN") ?? "-"),
+      "Expires: " + (p.expiresAt?.toDate().toLocaleDateString("en-IN") ?? "-"), "User ID: " + id]) {
+    const d = document.createElement("div");
+    d.textContent = line;
+    box.append(d);
+  }
+  if (p.status === "pending") {
+    const ref = doc(db, "passes", id);
+    box.append(
+      adminButton("Approve", "", () => updateDoc(ref, { status: "approved", expiresAt: Timestamp.fromMillis(Date.now() + DAYS[p.plan] * 86400000) })),
+      adminButton("Reject", "alt", () => updateDoc(ref, { status: "rejected" }))
+    );
+  }
+  return box;
+}
+function startAdmin() {
+  if (adminStop) return;
+  adminStop = onSnapshot(collection(db, "passes"), snap => {
+    const docs = [...snap.docs].sort((a, b) => (a.data().status !== "pending") - (b.data().status !== "pending"));
+    const pending = docs.filter(d => d.data().status === "pending").length;
+    $("adminBtn").hidden = false;
+    $("adminBtn").textContent = "Player requests (" + pending + " pending)";
+    $("adminList").replaceChildren(...docs.map(d => requestCard(d.id, d.data())));
+    if (snap.empty) $("adminList").textContent = "No players yet.";
+  }, e => say(e.message));
+}
+$("adminBtn").onclick = () => show("admin");
+$("adminBack").onclick = () => show("lobby");
 let stop, timer;
 onAuthStateChanged(auth, user => {
   if (stop) stop();
   clearTimeout(timer);
   $("expired").hidden = true;
+  if (adminStop) { adminStop(); adminStop = null; }
+  $("adminBtn").hidden = true;
   say("");
   $("logout").hidden = !user;
   if (!user) return show("login");
   if (user.uid === ADMIN_UID) {
     profile(user.displayName || "Admin", "Admin test mode");
+    startAdmin();
     return show("lobby");
   }
   const update = snap => {
