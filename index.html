@@ -7,90 +7,99 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f6f1e4">
+<meta name="theme-color" content="#0b0b0f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;600&display=swap">
 <style>
-:root{--bg:#f6f1e4;--panel:#fff;--ink:#11332a;--em:#0f5a46;--gold:#b8892b;--gold2:#8a6414;--muted:#5b6b64;--line:#e4dcc6}
+:root{--bg:#0b0b0f;--panel:#17171f;--ink:#fff;--gold:#e6b94a;--red:#d62f3a;--muted:#a9a9b8;--line:#2a2a36;--field:#3a3a4a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,sans-serif}
-main{max-width:420px;margin:auto;padding:24px}
-h1,h2{font-family:'Playfair Display',serif;color:var(--em);text-align:center;margin:8px 0}
-h1{font-size:34px}
-h2{font-size:24px;margin:4px 0}
+main{position:relative;max-width:420px;margin:auto;padding:20px 24px 32px}
+h1,h2{font-family:'Playfair Display',serif;color:var(--gold);margin:8px 0}
+h2{font-size:22px;text-align:center}
 section{display:flex;flex-direction:column;gap:12px}
 [hidden]{display:none!important}
 input,button{font:inherit;height:48px;width:100%;border-radius:14px;padding:0 16px}
-input{background:#fff;color:var(--ink);border:1px solid #cfc6ae}
-button{border:0;border-radius:24px;background:var(--em);color:#fff;font-weight:600;cursor:pointer}
-button.alt{background:transparent;color:var(--em);border:1px solid var(--em)}
-button.link{background:none;color:var(--em);height:auto;padding:4px;font-weight:400;text-decoration:underline}
+input{background:var(--panel);color:var(--ink);border:1px solid var(--field)}
+input::placeholder{color:var(--muted)}
+button{border:0;border-radius:24px;background:var(--gold);color:#111;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+button.link{background:none;color:var(--gold);height:auto;padding:4px;font-weight:400;text-decoration:underline}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
-#online{white-space:pre-line}
 .muted{color:var(--muted);text-align:center;font-size:14px}
-#msg{color:#a32d1a;text-align:center;min-height:24px}
-#expired{border-color:#e07a5f;background:#fdeee9;color:#7a2e1c}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.grid button{height:150px;border-radius:20px;background:linear-gradient(160deg,var(--c),#0b2b22);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 18px #0003;transition:transform .15s}
-.grid button:hover:enabled{transform:translateY(-4px)}
-.grid button:disabled{opacity:.6}
-.grid i{font-style:normal;font-size:48px;line-height:1.1;color:#f2d58a}
-.grid small{font-weight:400;color:#dbe8e2}
-.profile{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--gold);overflow-wrap:anywhere}
-#avatar{flex:none;width:56px;height:56px;border-radius:50%;background:var(--em);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600}
-#who{font-size:13px;color:var(--muted);white-space:pre-line}
-table{width:100%;border-collapse:collapse}td,th{padding:6px}td:first-child{text-align:left}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button.plan{position:relative;height:auto;padding:22px 8px 16px;border-radius:20px;background:#fff;color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;gap:2px;align-items:center}
-button.plan b{font-family:'Playfair Display',serif;font-size:28px;color:var(--em)}
-button.plan small{color:var(--muted);font-weight:400}
-button.plan.on{border-color:var(--em);background:#e3efe9;box-shadow:0 0 0 3px #0f5a4622}
-.tag{position:absolute;top:-10px;background:var(--gold2);color:#fff;font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px}
-.step{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:18px;padding:14px;border:1px solid var(--line)}
-.step small{color:var(--muted)}
-.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--em);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center}
-.upi{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
-.upi button{width:auto;height:36px;padding:0 14px}
-dialog{background:#fff;color:var(--ink);border:2px solid var(--gold);border-radius:18px;width:300px;text-align:center}
-main{position:relative}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.me{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--em);color:#fff;font-size:18px;border:2px solid var(--gold)}
-.panel{position:absolute;right:24px;top:76px;width:min(320px,calc(100% - 48px));z-index:5;background:#fff;border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 12px 28px #0004;display:flex;flex-direction:column;gap:12px;text-align:left}
-.ph{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
-.codebox{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e3efe9;border-radius:14px;padding:10px 14px}
-.codebox small{display:block;color:var(--muted)}
-.codebox b{font-size:22px;letter-spacing:3px;color:var(--em)}
-.codebox button{width:auto;height:36px;padding:0 14px}
+#msg{color:#ff9a9a;text-align:center;margin:4px 0;min-height:20px;font-size:13px}
+#expired{border-color:var(--red);background:#2a1417;color:#ffc9cd}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .brand{display:flex;align-items:center;gap:10px}
-.brand img{border-radius:12px;box-shadow:0 3px 8px #0003}
+.brand img{border-radius:10px}
 .brand h1{margin:0;font-size:26px}
-#msg{margin:4px 0;min-height:20px;font-size:13px}
+.me{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);color:var(--gold);font-size:18px;border:2px solid var(--gold)}
+.panel{position:absolute;right:24px;top:72px;width:min(320px,calc(100% - 48px));z-index:5;background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 12px 28px #000c;display:flex;flex-direction:column;gap:12px;text-align:left}
+.ph{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+#avatar{flex:none;width:52px;height:52px;border-radius:50%;background:var(--gold);color:#111;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
+#who{font-size:13px;color:var(--muted)}
+.codebox{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#221d0e;border:1px solid #5a4a1a;border-radius:14px;padding:10px 14px}
+.codebox small{display:block;color:var(--muted)}
+.codebox b{font-size:22px;letter-spacing:3px;color:var(--gold)}
+.codebox button{width:auto;height:36px;padding:0 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px}td:first-child{text-align:left}
+.welcome{background:var(--panel);border-left:4px solid var(--red);border-radius:14px;padding:14px 16px;text-align:left}
+.wname{font-family:'Playfair Display',serif;font-size:22px}
+.winfo{font-size:12px;color:var(--muted);margin-top:2px}
+.onl{margin-top:8px;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-right:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid button.face{position:relative;height:178px;border-radius:14px;background:linear-gradient(160deg,#fff,#f4efe2);border:2px solid var(--gold);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;box-shadow:0 8px 18px #000a;transition:transform .15s}
+.grid button.face.red{color:var(--red)}
+.grid button.face:hover{transform:translateY(-4px)}
+.face .big{font-size:54px;line-height:1}
+.face b{font-family:'Playfair Display',serif;font-size:19px;color:#111;margin-top:6px}
+.face small{font-size:11px;color:#555}
+.face .ix{position:absolute;font-size:15px;line-height:1}
+.face .tl{top:8px;left:10px}.face .br{bottom:8px;right:10px;transform:rotate(180deg)}
+.friendbar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.row2{display:flex;gap:8px}
+.row2 input{flex:1;min-width:0}
+.row2 button{width:auto;padding:0 20px}
 .compact{gap:8px}
 .compact input,.compact button{height:44px}
 .compact button.link{height:auto}
 .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:12px}
-.chips span{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 10px}
+.chips span{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 10px}
+.chips b{color:var(--gold)}
 .or{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.row2{display:flex;gap:8px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button.plan{position:relative;height:auto;padding:22px 8px 16px;border-radius:20px;background:var(--panel);color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;gap:2px;align-items:center}
+button.plan b{font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)}
+button.plan small{color:var(--muted);font-weight:400}
+button.plan.on{border-color:var(--gold);background:#221d0e}
+.tag{position:absolute;top:-10px;background:var(--red);color:#fff;font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px}
+.step{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.step small{color:var(--muted)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#111;font-weight:600;display:flex;align-items:center;justify-content:center}
+.upi{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.upi button{width:auto;height:36px;padding:0 14px}
+dialog{background:var(--panel);color:var(--ink);border:2px solid var(--gold);border-radius:18px;width:300px;text-align:center}
+dialog::backdrop{background:#000a}
 body.wide main{max-width:980px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.bar h2{margin:0}.bar button{width:auto}
+.bar h2{margin:0}.bar button{width:auto;padding:0 18px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;border-left:5px solid var(--em)}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;border-left:5px solid var(--gold)}
 .kpi small{color:var(--muted)}
-.kpi b{display:block;font-family:'Playfair Display',serif;font-size:28px;color:var(--em)}
+.kpi b{display:block;font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tabs button{width:auto;height:36px;padding:0 14px;font-size:14px;background:#fff;color:var(--em);border:1px solid var(--em)}
-.tabs button.on{background:var(--em);color:#fff}
+.tabs button{width:auto;height:36px;padding:0 14px;font-size:14px;background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.tabs button.on{background:var(--gold);color:#111}
 .list{display:flex;flex-direction:column;gap:8px}
-.arow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow-wrap:anywhere}
-.arow .av{width:44px;height:44px;border-radius:50%;background:var(--em);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.arow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;overflow-wrap:anywhere}
+.arow .av{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#111;display:flex;align-items:center;justify-content:center;font-weight:600}
 .arow small{display:block;color:var(--muted)}
-.acts{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:92px}
+.acts{display:flex;flex-direction:column;gap:6px;min-width:92px}
 .acts button{height:34px;font-size:13px;padding:0 12px}
 .badge{text-align:center;font-size:12px;font-weight:600;border-radius:10px;padding:3px 10px;color:#fff}
-.b-pending{background:var(--gold2)}.b-active{background:var(--em)}.b-expired{background:#6b6b6b}.b-rejected{background:#a32d1a}
+.b-pending{background:var(--gold);color:#111}.b-active{background:#1f8f5f}.b-expired{background:#666}.b-rejected{background:var(--red)}
 @media(max-width:480px){.arow{grid-template-columns:44px 1fr}.acts{grid-column:1/-1;flex-direction:row}.acts>*{flex:1}}
 </style>
 </head>
@@ -139,11 +148,12 @@ body.wide main{max-width:980px}
 </section>
 
 <section id="lobby" hidden>
-  <div class="box" id="online">Checking who is online...</div>
+  <div class="welcome"><div class="wname" id="wname"></div><div class="winfo" id="winfo"></div><div class="onl"><span class="dot"></span><span id="online">Checking who is online...</span></div></div>
   <button id="adminBtn" hidden></button>
   <div class="grid">
-    <button style="--c:#1f6b52" onclick="location.href='rummy.html'"><i>♠&#xFE0E;</i>Rummy<small>13 cards</small></button><button style="--c:#8c2036" onclick="location.href='teenpatti.html'"><i>♥&#xFE0E;</i>Teen Patti<small>3 cards</small></button><button style="--c:#33428a" onclick="location.href='bluff.html'"><i>♣&#xFE0E;</i>Bluff<small>Call it out</small></button><button style="--c:#7a5216" onclick="location.href='sequence.html'"><i>♦&#xFE0E;</i>Sequence<small>5 in a row</small></button>
+    <button class="face" onclick="location.href='rummy.html'"><span class="ix tl">A<br>♠&#xFE0E;</span><span class="ix br">A<br>♠&#xFE0E;</span><span class="big">♠&#xFE0E;</span><b>Rummy</b><small>13 cards</small></button><button class="face red" onclick="location.href='teenpatti.html'"><span class="ix tl">A<br>♥&#xFE0E;</span><span class="ix br">A<br>♥&#xFE0E;</span><span class="big">♥&#xFE0E;</span><b>Teen Patti</b><small>3 cards</small></button><button class="face" onclick="location.href='bluff.html'"><span class="ix tl">A<br>♣&#xFE0E;</span><span class="ix br">A<br>♣&#xFE0E;</span><span class="big">♣&#xFE0E;</span><b>Bluff</b><small>Call it out</small></button><button class="face red" onclick="location.href='sequence.html'"><span class="ix tl">A<br>♦&#xFE0E;</span><span class="ix br">A<br>♦&#xFE0E;</span><span class="big">♦&#xFE0E;</span><b>Sequence</b><small>5 in a row</small></button>
   </div>
+  <div class="friendbar"><div class="row2"><input id="lcode" maxlength="6" placeholder="Friend code" aria-label="Friend code" style="text-transform:uppercase;letter-spacing:2px"><button id="linvite">Invite</button></div><p id="lmsg" class="muted" style="margin:6px 0 0"></p></div>
 </section>
 
 <section id="admin" hidden>
@@ -155,12 +165,6 @@ body.wide main{max-width:980px}
 </section>
 
 </main>
-<dialog id="friend">
-  <p>Enter your friend&#39;s player code. They can find it under their profile, top right.</p>
-  <input id="fcode" maxlength="6" placeholder="6-character code" aria-label="Friend's player code" style="text-transform:uppercase;text-align:center;letter-spacing:3px">
-  <p id="fmsg" class="muted"></p>
-  <div class="row2"><button id="fsend">Send request</button><button id="fcancel" class="alt">Cancel</button></div>
-</dialog>
 <dialog id="ask"><p id="askText"></p><div id="choices" style="display:flex;flex-direction:column;gap:8px"></div></dialog>
 
 <script type="module">
@@ -212,16 +216,16 @@ document.querySelectorAll(".grid button:enabled").forEach(b => {
     const computer = ["Play with computer", () => location.href = page];
     ask("How do you want to play?", [computer, ["Play with a friend (code)", () => {
       if (page !== "teenpatti.html") return ask("Playing with a friend is ready for Teen Patti only.", [computer]);
-      $("fmsg").textContent = "";
-      $("friend").showModal();
+      $("lmsg").textContent = "Enter your friend's code below, then tap Invite.";
+      $("lcode").focus();
     }]]);
   };
 });
-$("fcancel").onclick = () => $("friend").close();
-$("fsend").onclick = async () => {
-  const msg = t => $("fmsg").textContent = t;
-  const code = $("fcode").value.trim().toUpperCase();
+$("linvite").onclick = async () => {
+  const msg = t => $("lmsg").textContent = t;
+  const code = $("lcode").value.trim().toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return msg("Enter the 6-character code.");
+  msg("Checking...");
   try {
     const found = await get(ref(rtdb, "codes/" + code));
     if (!found.exists()) return msg("Code not found.");
@@ -276,6 +280,8 @@ function profile(name, info) {
   const uid = auth.currentUser.uid;
   localStorage.setItem("pz_uid", uid);
   $("pname").textContent = name;
+  $("wname").textContent = "Welcome back, " + name;
+  $("winfo").textContent = info.replace("\n", " · ");
   $("avatar").textContent = $("me").textContent = name[0].toUpperCase();
   const code = codeFor(uid);
   $("mycode").textContent = code;
