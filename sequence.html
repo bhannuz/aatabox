@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sequence practice</title>
+<style>
+body{margin:0;background:#0b2b22;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:12px}
+h1{color:#e9c46a;margin:4px 0}a{color:#e9c46a}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:20px;padding:10px 16px;margin:3px;background:#e9c46a;color:#0b2b22}
+button:disabled{opacity:.4;cursor:default}
+#board{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin:8px 0}
+.cell{position:relative;aspect-ratio:1;padding:0;margin:0;border-radius:4px;background:#fff;color:#111;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center}
+.cell.red{color:#b00020}.cell.free{background:#e9c46a}
+.cell.hit{outline:3px solid #e9c46a;z-index:1}
+.chip{position:absolute;inset:18%;border-radius:50%;border:2px solid #fff;pointer-events:none}
+.c0{background:#1f8f6a}.c1{background:#c0283c}.lock{box-shadow:0 0 0 3px #e9c46a}
+.card{width:50px;height:68px;font-size:15px;border-radius:7px;background:#fff;color:#111;padding:0;margin:3px}
+.card.red{color:#b00020}.card.sel{outline:4px solid #e9c46a;transform:translateY(-6px)}
+#msg{min-height:40px;margin:4px 0}
+</style></head><body><main>
+<a href="index.html">Back to lobby</a><h1>Sequence practice</h1>
+<div id="msg" role="status"></div><div id="score"></div>
+<div id="board"></div>
+<div id="hand"></div>
+<button id="swap">Swap dead card</button><button id="pass">Pass</button><button id="new">New game</button>
+<p style="font-size:13px">You are green, the computer is red. Play a card to put a chip on a matching space. Make 2 lines of 5 to win. Corners are free. Two-eyed jacks (♣ ♦) go anywhere; one-eyed jacks (♠ ♥) remove a red chip. A card with both spaces taken is dead: swap it once per turn.</p>
+</main>
+<script>
+const R=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],S=["♠","♥","♣","♦"];
+const $=id=>document.getElementById(id);
+const isJack=c=>c.r===10,wild=c=>isJack(c)&&c.s>=2;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function shuf(a,f=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(f()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const base=[];S.forEach((_,s)=>R.forEach((_,r)=>{if(r!==10)base.push({r,s})}));
+const layout=shuf([...base,...base],rnd);
+let k=0;const board=Array.from({length:100},(_,i)=>[0,9,90,99].includes(i)?{free:true}:{card:layout[k++],chip:null,lock:false});
+const wins=[],inWin=Array.from({length:100},()=>[]);
+for(let y=0;y<10;y++)for(let x=0;x<10;x++)for(const[dy,dx]of[[0,1],[1,0],[1,1],[1,-1]]){
+  const w=[];for(let t=0;t<5;t++){const yy=y+dy*t,xx=x+dx*t;if(yy>9||xx<0||xx>9)break;w.push(yy*10+xx)}
+  if(w.length===5){wins.push(w);w.forEach(i=>inWin[i].push(w))}}
+const owned=(c,p)=>c.free||c.chip===p;
+let deck,discard,hands,seqs,turn,sel,swapped,over,log;
+
+function draw(){if(!deck.length){deck=shuf(discard.splice(0));}return deck.pop()}
+function targets(c,p){
+  const out=[];
+  board.forEach((b,i)=>{
+    if(b.free)return;
+    if(wild(c)){if(b.chip===null)out.push(i)}
+    else if(isJack(c)){if(b.chip===1-p&&!b.lock)out.push(i)}
+    else if(b.chip===null&&b.card.r===c.r&&b.card.s===c.s)out.push(i);
+  });
+  return out;
+}
+const dead=(c,p)=>!isJack(c)&&!targets(c,p).length;
+function sequences(p,i){
+  let made=0;
+  for(const w of inWin[i]){
+    if(!w.every(j=>owned(board[j],p)))continue;
+    if(w.filter(j=>!board[j].free&&board[j].lock).length>1)continue;
+    w.forEach(j=>{if(!board[j].free)board[j].lock=true});made++;
+  }
+  seqs[p]+=made;return made;
+}
+function play(p,ci,i){
+  const c=hands[p][ci],name=p?"Computer":"You";
+  if(isJack(c)&&!wild(c)){board[i].chip=null;log=name+" removed a chip."}
+  else{board[i].chip=p;log=name+" placed a chip."+(sequences(p,i)?" Sequence!":"")}
+  discard.push(c);hands[p].splice(ci,1);hands[p].push(draw());
+  if(seqs[p]>=2){over=true;log=name+(p?" won.":" won!");record("sequence",p===0)}
+  swapped=false;sel=null;turn=1-p;
+}
+const W=[0,1,4,16,64,100000];
+function score(p,i,remove){
+  let s=0;
+  for(const w of inWin[i]){
+    const opp=w.filter(j=>!board[j].free&&board[j].chip===1-p).length;
+    const own=w.filter(j=>!board[j].free&&board[j].chip===p).length;
+    if(remove){if(!own)s+=W[opp]*.9}
+    else{if(!opp)s+=W[own+1];if(!own)s+=W[opp]*.9}
+  }
+  return s;
+}
+function aiMove(p){
+  if(!swapped){const d=hands[p].findIndex(c=>dead(c,p));if(d>=0){discard.push(hands[p][d]);hands[p][d]=draw();swapped=true}}
+  let best=null;
+  hands[p].forEach((c,ci)=>targets(c,p).forEach(i=>{
+    const remove=isJack(c)&&!wild(c),sc=score(p,i,remove)+Math.random();
+    if(remove&&sc<20)return;
+    if(!best||sc>best.sc)best={ci,i,sc};
+  }));
+  if(!best){log=(p?"Computer":"You")+" passed.";swapped=false;turn=1-p;return}
+  play(p,best.ci,best.i);
+}
+function cellEl(b,i,hit){
+  const e=document.createElement("button");e.className="cell";
+  if(b.free){e.classList.add("free");e.textContent="★"}
+  else{e.textContent=R[b.card.r]+S[b.card.s]+"\uFE0E";if(b.card.s%2)e.classList.add("red")}
+  if(hit.has(i)){e.classList.add("hit");e.onclick=()=>{play(0,sel,i);render();if(!over)setTimeout(bot,700)}}
+  else e.disabled=!hit.has(i);
+  if(b.chip!==undefined&&b.chip!==null){const d=document.createElement("span");d.className="chip c"+b.chip+(b.lock?" lock":"");e.append(d)}
+  return e;
+}
+function render(){
+  const hit=new Set(!over&&turn===0&&sel!==null?targets(hands[0][sel],0):[]);
+  $("board").replaceChildren(...board.map((b,i)=>{const e=cellEl(b,i,hit);e.style.opacity=1;return e}));
+  $("hand").replaceChildren(...hands[0].map((c,ci)=>{
+    const e=document.createElement("button");e.className="card"+(c.s%2?" red":"")+(ci===sel?" sel":"");
+    e.textContent=R[c.r]+S[c.s]+"\uFE0E";e.disabled=over||turn!==0;e.onclick=()=>{sel=ci;render()};return e}));
+  $("score").textContent="Sequences - You: "+seqs[0]+" | Computer: "+seqs[1];
+  $("msg").textContent=log+(over?"":turn===0?" Your turn.":" Computer is thinking...");
+  $("swap").disabled=over||turn!==0||swapped||sel===null||!dead(hands[0][sel],0);
+  $("pass").disabled=over||turn!==0||hands[0].some(c=>targets(c,0).length);
+}
+function bot(){if(!over&&turn===1){aiMove(1);render()}}
+$("swap").onclick=()=>{discard.push(hands[0][sel]);hands[0][sel]=draw();swapped=true;sel=null;log="Swapped a dead card.";render()};
+$("pass").onclick=()=>{turn=1;swapped=false;log="You passed.";render();setTimeout(bot,700)};
+function record(game,won){
+  const key="pz_stats_"+localStorage.getItem("pz_uid");
+  const all=JSON.parse(localStorage.getItem(key)||"{}");
+  const g=all[game]||(all[game]={w:0,l:0});won?g.w++:g.l++;
+  localStorage.setItem(key,JSON.stringify(all));
+}
+function start(){
+  board.forEach(b=>{if(!b.free){b.chip=null;b.lock=false}});
+  deck=shuf([...base,...base,...[2,3,0,1,2,3,0,1].map(s=>({r:10,s}))]);discard=[];
+  hands=[[],[]];for(let i=0;i<7;i++){hands[0].push(draw());hands[1].push(draw())}
+  seqs=[0,0];turn=0;sel=null;swapped=false;over=false;log="";render();
+}
+$("new").onclick=start;
+if(typeof document!=="undefined"&&!window.__test)start();
+</script></body></html>

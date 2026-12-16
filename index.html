@@ -52,9 +52,18 @@ button.plan.on{border-color:var(--em);background:#e3efe9;box-shadow:0 0 0 3px #0
 .upi{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 .upi button{width:auto;height:36px;padding:0 14px}
 dialog{background:#fff;color:var(--ink);border:2px solid var(--gold);border-radius:18px;width:300px;text-align:center}
-.brand{display:flex;align-items:center;justify-content:center;gap:10px}
+main{position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.me{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--em);color:#fff;font-size:18px;border:2px solid var(--gold)}
+.panel{position:absolute;right:24px;top:76px;width:min(320px,calc(100% - 48px));z-index:5;background:#fff;border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 12px 28px #0004;display:flex;flex-direction:column;gap:12px;text-align:left}
+.ph{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+.codebox{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e3efe9;border-radius:14px;padding:10px 14px}
+.codebox small{display:block;color:var(--muted)}
+.codebox b{font-size:22px;letter-spacing:3px;color:var(--em)}
+.codebox button{width:auto;height:36px;padding:0 14px}
+.brand{display:flex;align-items:center;gap:10px}
 .brand img{border-radius:12px;box-shadow:0 3px 8px #0003}
-.brand h1{margin:0;font-size:28px}
+.brand h1{margin:0;font-size:26px}
 #msg{margin:4px 0;min-height:20px;font-size:13px}
 .compact{gap:8px}
 .compact input,.compact button{height:44px}
@@ -87,7 +96,16 @@ body.wide main{max-width:980px}
 </head>
 <body>
 <main>
-<div class="brand"><img src="logo.png" alt="" width="52" height="52"><h1>PlayZone</h1></div>
+<header class="top">
+  <div class="brand"><img src="logo.png" alt="" width="44" height="44"><h1>PlayZone</h1></div>
+  <button id="me" class="me" hidden aria-label="Open profile"></button>
+</header>
+<div id="panel" class="panel" hidden>
+  <div class="ph"><span id="avatar"></span><div><b id="pname"></b><div id="who"></div></div></div>
+  <div class="codebox"><div><small>Your player code</small><b id="mycode">-</b></div><button id="copycode" class="alt" type="button">Copy</button></div>
+  <div id="stats"></div>
+  <button id="logout" class="alt">Log out</button>
+</div>
 <p id="msg" role="alert"></p>
 
 <section id="login" hidden class="compact">
@@ -121,13 +139,11 @@ body.wide main{max-width:980px}
 </section>
 
 <section id="lobby" hidden>
-  <div class="box profile"><span id="avatar"></span><div><b id="pname"></b><div id="who"></div></div></div>
   <div class="box" id="online">Checking who is online...</div>
   <button id="adminBtn" hidden></button>
   <div class="grid">
-    <button style="--c:#1f6b52" onclick="location.href='rummy.html'"><i>♠&#xFE0E;</i>Rummy<small>13 cards</small></button><button style="--c:#8c2036" onclick="location.href='teenpatti.html'"><i>♥&#xFE0E;</i>Teen Patti<small>3 cards</small></button><button style="--c:#33428a" onclick="location.href='bluff.html'"><i>♣&#xFE0E;</i>Bluff<small>Call it out</small></button><button style="--c:#7a5216" disabled><i>♦&#xFE0E;</i>29<small>Coming soon</small></button>
+    <button style="--c:#1f6b52" onclick="location.href='rummy.html'"><i>♠&#xFE0E;</i>Rummy<small>13 cards</small></button><button style="--c:#8c2036" onclick="location.href='teenpatti.html'"><i>♥&#xFE0E;</i>Teen Patti<small>3 cards</small></button><button style="--c:#33428a" onclick="location.href='bluff.html'"><i>♣&#xFE0E;</i>Bluff<small>Call it out</small></button><button style="--c:#7a5216" onclick="location.href='sequence.html'"><i>♦&#xFE0E;</i>Sequence<small>5 in a row</small></button>
   </div>
-  <div class="box" id="stats"></div>
 </section>
 
 <section id="admin" hidden>
@@ -138,14 +154,19 @@ body.wide main{max-width:980px}
   <div id="adminList" class="list"></div>
 </section>
 
-<button id="logout" class="alt" hidden style="margin-top:16px">Log out</button>
 </main>
+<dialog id="friend">
+  <p>Enter your friend&#39;s player code. They can find it under their profile, top right.</p>
+  <input id="fcode" maxlength="6" placeholder="6-character code" aria-label="Friend's player code" style="text-transform:uppercase;text-align:center;letter-spacing:3px">
+  <p id="fmsg" class="muted"></p>
+  <div class="row2"><button id="fsend">Send request</button><button id="fcancel" class="alt">Cancel</button></div>
+</dialog>
 <dialog id="ask"><p id="askText"></p><div id="choices" style="display:flex;flex-direction:column;gap:8px"></div></dialog>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue, push, set, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, get, push, set, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getFirestore, doc, collection, onSnapshot, updateDoc, Timestamp, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase web config here
@@ -163,7 +184,7 @@ const db = getFirestore(app);
 const rtdb = getDatabase(app);
 
 // Online presence: one entry per open lobby tab, removed automatically on disconnect
-let stops = [], me = null, others = [];
+let stops = [], me = null;
 const myName = () => auth.currentUser.displayName || auth.currentUser.email.split("@")[0];
 
 function ask(text, choices) {
@@ -188,14 +209,40 @@ document.querySelectorAll(".grid button:enabled").forEach(b => {
   b.removeAttribute("onclick");
   b.onclick = () => {
     const computer = ["Play with computer", () => location.href = page];
-    if (!others.length) return ask("No players are online. Play with the computer?", [computer]);
-    ask("Who do you want to play with?", [computer, ["Play with players", () => {
-      if (page !== "teenpatti.html") return ask("Playing with players is ready for Teen Patti only.", [computer]);
-      // let the first click finish before reopening the dialog
-      ask("Players online", others.map(p => [p.name, () => invite(p).catch(e => say(e.message))]));
+    ask("How do you want to play?", [computer, ["Play with a friend (code)", () => {
+      if (page !== "teenpatti.html") return ask("Playing with a friend is ready for Teen Patti only.", [computer]);
+      $("fmsg").textContent = "";
+      $("friend").showModal();
     }]]);
   };
 });
+$("fcancel").onclick = () => $("friend").close();
+$("fsend").onclick = async () => {
+  const msg = t => $("fmsg").textContent = t;
+  const code = $("fcode").value.trim().toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return msg("Enter the 6-character code.");
+  try {
+    const found = await get(ref(rtdb, "codes/" + code));
+    if (!found.exists()) return msg("Code not found.");
+    const p = found.val();
+    if (p.uid === auth.currentUser.uid) return msg("That is your own code.");
+    if (!(await get(ref(rtdb, "presence/" + p.uid))).exists()) return msg(p.name + " is not online right now.");
+    await invite({ uid: p.uid, name: p.name });
+  } catch (e) { msg(e.message); }
+};
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function codeFor(uid) {
+  let h = 2166136261;
+  for (const ch of uid) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return Array.from({ length: 6 }, (_, i) => CODE_CHARS[(h >>> (5 * i)) & 31]).join("");
+}
+$("me").onclick = e => { e.stopPropagation(); $("panel").hidden = !$("panel").hidden; };
+document.addEventListener("click", e => { if (!$("panel").contains(e.target)) $("panel").hidden = true; });
+$("copycode").onclick = async () => {
+  try { await navigator.clipboard.writeText($("mycode").textContent); $("copycode").textContent = "Copied"; }
+  catch { $("copycode").textContent = "Select code"; }
+  setTimeout(() => $("copycode").textContent = "Copy", 2000);
+};
 function goOnline() {
   if (stops.length) return;
   const failed = () => $("online").textContent = "Online count unavailable";
@@ -208,14 +255,7 @@ function goOnline() {
       await set(me, auth.currentUser.displayName || auth.currentUser.email.split("@")[0]);
     }),
     onValue(ref(rtdb, "presence"), snap => {
-      // one line per player, even with several tabs open
-      const names = Object.entries(snap.val() || {}).map(([uid, tabs]) => {
-        const name = Object.values(tabs).find(v => typeof v === "string") || "Player";
-        return uid === auth.currentUser?.uid ? name + " (you)" : name;
-      });
-      others = Object.entries(snap.val() || {}).filter(([uid]) => uid !== auth.currentUser?.uid)
-        .map(([uid, tabs]) => ({ uid, name: Object.values(tabs).find(v => typeof v === "string") || "Player" }));
-      $("online").textContent = "Players online: " + names.length + "\n" + names.join("\n");
+      $("online").textContent = "Players online: " + snap.size;
     }, failed),
     onValue(ref(rtdb, "invites/" + auth.currentUser.uid), snap => {
       const v = snap.val();
@@ -236,10 +276,13 @@ function profile(name, info) {
   const uid = auth.currentUser.uid;
   localStorage.setItem("pz_uid", uid);
   $("pname").textContent = name;
-  $("avatar").textContent = name[0].toUpperCase();
+  $("avatar").textContent = $("me").textContent = name[0].toUpperCase();
+  const code = codeFor(uid);
+  $("mycode").textContent = code;
+  set(ref(rtdb, "codes/" + code), { uid, name }).catch(() => {});
   $("who").textContent = auth.currentUser.email + "\n" + info;
   const all = JSON.parse(localStorage.getItem("pz_stats_" + uid) || "{}");
-  const rows = [["rummy", "Rummy"], ["teenpatti", "Teen Patti"], ["bluff", "Bluff"]].map(([k, label]) => {
+  const rows = [["rummy", "Rummy"], ["teenpatti", "Teen Patti"], ["bluff", "Bluff"], ["sequence", "Sequence"]].map(([k, label]) => {
     const g = all[k] || { w: 0, l: 0 };
     return `<tr><td>${label}</td><td>${g.w + g.l}</td><td>${g.w}</td><td>${g.l}</td></tr>`;
   });
@@ -367,8 +410,15 @@ onAuthStateChanged(auth, user => {
   if (adminStop) { adminStop(); adminStop = null; }
   $("adminBtn").hidden = true;
   say("");
-  $("logout").hidden = !user;
+  $("me").hidden = !user;
+  $("panel").hidden = true;
   if (!user) return show("login");
+  const nm = user.displayName || user.email.split("@")[0];
+  $("avatar").textContent = $("me").textContent = nm[0].toUpperCase();
+  $("pname").textContent = nm;
+  $("who").textContent = user.email;
+  $("mycode").textContent = "-";
+  $("stats").textContent = "";
   if (user.uid === ADMIN_UID) {
     profile(user.displayName || "Admin", "Admin test mode");
     startAdmin();
