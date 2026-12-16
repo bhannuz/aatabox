@@ -52,21 +52,51 @@ button.plan.on{border-color:var(--em);background:#e3efe9;box-shadow:0 0 0 3px #0
 .upi{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 .upi button{width:auto;height:36px;padding:0 14px}
 dialog{background:#fff;color:var(--ink);border:2px solid var(--gold);border-radius:18px;width:300px;text-align:center}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px}
+.brand img{border-radius:12px;box-shadow:0 3px 8px #0003}
+.brand h1{margin:0;font-size:28px}
+#msg{margin:4px 0;min-height:20px;font-size:13px}
+.compact{gap:8px}
+.compact input,.compact button{height:44px}
+.compact button.link{height:auto}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:12px}
+.chips span{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 10px}
+.or{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.row2{display:flex;gap:8px}
+body.wide main{max-width:980px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar h2{margin:0}.bar button{width:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;border-left:5px solid var(--em)}
+.kpi small{color:var(--muted)}
+.kpi b{display:block;font-family:'Playfair Display',serif;font-size:28px;color:var(--em)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{width:auto;height:36px;padding:0 14px;font-size:14px;background:#fff;color:var(--em);border:1px solid var(--em)}
+.tabs button.on{background:var(--em);color:#fff}
+.list{display:flex;flex-direction:column;gap:8px}
+.arow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow-wrap:anywhere}
+.arow .av{width:44px;height:44px;border-radius:50%;background:var(--em);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.arow small{display:block;color:var(--muted)}
+.acts{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:92px}
+.acts button{height:34px;font-size:13px;padding:0 12px}
+.badge{text-align:center;font-size:12px;font-weight:600;border-radius:10px;padding:3px 10px;color:#fff}
+.b-pending{background:var(--gold2)}.b-active{background:var(--em)}.b-expired{background:#6b6b6b}.b-rejected{background:#a32d1a}
+@media(max-width:480px){.arow{grid-template-columns:44px 1fr}.acts{grid-column:1/-1;flex-direction:row}.acts>*{flex:1}}
 </style>
 </head>
 <body>
 <main>
-<img src="logo.png" alt="PlayZone" width="96" height="96" style="display:block;margin:0 auto;border-radius:22px;box-shadow:0 6px 16px #0003">
-<h1>PlayZone</h1>
+<div class="brand"><img src="logo.png" alt="" width="52" height="52"><h1>PlayZone</h1></div>
 <p id="msg" role="alert"></p>
 
-<section id="login" hidden>
-  <div class="box"><b>Plans</b><br>Day pass: ₹500 for 24 hours<br>Monthly pass: ₹12,000 for 30 days</div>
+<section id="login" hidden class="compact">
+  <div class="chips"><span>Day pass <b>₹500</b> / 24 hours</span><span>Monthly <b>₹12,000</b> / 30 days</span></div>
   <button id="google">Continue with Google</button>
+  <div class="or">or use email</div>
   <input id="email" type="email" placeholder="Email" aria-label="Email">
   <input id="password" type="password" placeholder="Password" aria-label="Password">
-  <button id="signin">Log in</button>
-  <button id="signup" class="alt">Create account</button>
+  <div class="row2"><button id="signin">Log in</button><button id="signup" class="alt">Create account</button></div>
   <button id="forgot" class="link">Forgot password?</button>
 </section>
 
@@ -101,8 +131,11 @@ dialog{background:#fff;color:var(--ink);border:2px solid var(--gold);border-radi
 </section>
 
 <section id="admin" hidden>
-  <button id="adminBack" class="alt">Go to games</button>
-  <div id="adminList"></div>
+  <div class="bar"><h2>Admin dashboard</h2><button id="adminBack" class="alt">Go to games</button></div>
+  <div id="kpis" class="kpis"></div>
+  <input id="adminSearch" placeholder="Search by name or UTR" aria-label="Search players">
+  <div id="tabs" class="tabs"></div>
+  <div id="adminList" class="list"></div>
 </section>
 
 <button id="logout" class="alt" hidden style="margin-top:16px">Log out</button>
@@ -217,13 +250,14 @@ addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 const show = id => {
   ["login","pay","wait","lobby","admin"].forEach(s => $(s).hidden = s !== id);
+  document.body.classList.toggle("wide", id === "admin");
   (id === "lobby" || id === "admin" ? goOnline() : goOffline());
 };
 const say = text => $("msg").textContent = text;
 const run = fn => async () => { say(""); try { await fn(); } catch (e) {
   const text = {
-    "auth/invalid-credential": "Wrong email or password. New here? Tap Create account.",
-    "auth/email-already-in-use": "This email already has an account. Tap Log in.",
+    "auth/invalid-credential": "Wrong email or password. New here? Tap Create account. Signed up with Google? Use Continue with Google, or tap Forgot password to set a password.",
+    "auth/email-already-in-use": "This email already has an account. Tap Log in, or Forgot password if you signed up with Google.",
     "auth/weak-password": "Password needs at least 6 characters."
   }[e.code];
   say(text || e.message);
@@ -271,44 +305,58 @@ $("copy").onclick = async () => {
 };
 let adminStop;
 
+const PRICE = { day: 500, month: 12000 };
+const money = n => "₹" + n.toLocaleString("en-IN");
+let adminRows = [], adminTab = "pending", adminQuery = "";
+const statusOf = p => p.status === "approved" ? (p.expiresAt?.toMillis() > Date.now() ? "active" : "expired") : p.status;
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 function adminButton(text, cls, fn) {
-  const b = document.createElement("button");
-  b.textContent = text;
-  b.className = cls;
+  const b = mk("button", cls, text);
   b.onclick = () => fn().catch(e => say(e.message));
   return b;
 }
-function requestCard(id, p) {
-  const box = document.createElement("div");
-  box.className = "box";
-  box.style.cssText = "text-align:left;margin-top:12px;overflow-wrap:anywhere";
-  for (const line of [p.name, "Pass: " + p.plan, "UTR: " + p.utr, "Status: " + p.status,
-      "Requested: " + (p.createdAt?.toDate().toLocaleString("en-IN") ?? "-"),
-      "Expires: " + (p.expiresAt?.toDate().toLocaleDateString("en-IN") ?? "-"), "User ID: " + id]) {
-    const d = document.createElement("div");
-    d.textContent = line;
-    box.append(d);
+function adminRow(r) {
+  const row = mk("div", "arow");
+  row.append(mk("div", "av", (r.p.name || "?")[0].toUpperCase()));
+  const info = mk("div");
+  info.append(mk("b", "", r.p.name), mk("small", "", (r.p.plan === "day" ? "Day pass" : "Monthly pass") + " · UTR " + r.p.utr),
+    mk("small", "", "Requested " + (r.p.createdAt?.toDate().toLocaleString("en-IN") ?? "-") + (r.p.expiresAt ? " · Expires " + r.p.expiresAt.toDate().toLocaleString("en-IN") : "")));
+  const acts = mk("div", "acts");
+  acts.append(mk("div", "badge b-" + r.st, r.st[0].toUpperCase() + r.st.slice(1)));
+  if (r.st === "pending") {
+    const ref = doc(db, "passes", r.id);
+    acts.append(
+      adminButton("Approve", "", () => updateDoc(ref, { status: "approved", expiresAt: Timestamp.fromMillis(Date.now() + DAYS[r.p.plan] * 86400000) })),
+      adminButton("Reject", "alt", () => updateDoc(ref, { status: "rejected" })));
   }
-  if (p.status === "pending") {
-    const ref = doc(db, "passes", id);
-    box.append(
-      adminButton("Approve", "", () => updateDoc(ref, { status: "approved", expiresAt: Timestamp.fromMillis(Date.now() + DAYS[p.plan] * 86400000) })),
-      adminButton("Reject", "alt", () => updateDoc(ref, { status: "rejected" }))
-    );
-  }
-  return box;
+  row.append(info, acts);
+  return row;
+}
+function renderAdmin() {
+  const count = k => adminRows.filter(r => r.st === k).length;
+  const collected = adminRows.filter(r => r.p.status === "approved").reduce((t, r) => t + (PRICE[r.p.plan] || 0), 0);
+  $("adminBtn").hidden = false;
+  $("adminBtn").textContent = "Admin dashboard (" + count("pending") + " pending)";
+  $("kpis").replaceChildren(...[["Pending", count("pending")], ["Active now", count("active")], ["Expired", count("expired")], ["Passes approved", money(collected)]]
+    .map(([l, v]) => { const k = mk("div", "kpi"); k.append(mk("small", "", l), mk("b", "", String(v))); return k; }));
+  $("tabs").replaceChildren(...["pending", "active", "expired", "rejected", "all"].map(t => {
+    const b = mk("button", t === adminTab ? "on" : "", t[0].toUpperCase() + t.slice(1) + (t === "all" ? " (" + adminRows.length + ")" : " (" + count(t) + ")"));
+    b.onclick = () => { adminTab = t; renderAdmin(); };
+    return b;
+  }));
+  const q = adminQuery.toLowerCase();
+  const list = adminRows.filter(r => (adminTab === "all" || r.st === adminTab) && (r.p.name + " " + r.p.utr).toLowerCase().includes(q));
+  $("adminList").replaceChildren(...(list.length ? list.map(adminRow) : [mk("p", "muted", "Nothing here.")]));
 }
 function startAdmin() {
   if (adminStop) return;
   adminStop = onSnapshot(collection(db, "passes"), snap => {
-    const docs = [...snap.docs].sort((a, b) => (a.data().status !== "pending") - (b.data().status !== "pending"));
-    const pending = docs.filter(d => d.data().status === "pending").length;
-    $("adminBtn").hidden = false;
-    $("adminBtn").textContent = "Player requests (" + pending + " pending)";
-    $("adminList").replaceChildren(...docs.map(d => requestCard(d.id, d.data())));
-    if (snap.empty) $("adminList").textContent = "No players yet.";
+    adminRows = snap.docs.map(d => ({ id: d.id, p: d.data(), st: statusOf(d.data()) }))
+      .sort((a, b) => (b.p.createdAt?.toMillis() ?? 0) - (a.p.createdAt?.toMillis() ?? 0));
+    renderAdmin();
   }, e => say(e.message));
 }
+$("adminSearch").oninput = e => { adminQuery = e.target.value; renderAdmin(); };
 $("adminBtn").onclick = () => show("admin");
 $("adminBack").onclick = () => show("lobby");
 let stop, timer;
