@@ -7,10 +7,10 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0f">
+<meta name="theme-color" content="#07261d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;600&display=swap">
 <style>
-:root{--bg:#0b0b0f;--panel:#17171f;--ink:#fff;--gold:#e6b94a;--red:#d62f3a;--muted:#a9a9b8;--line:#2a2a36;--field:#3a3a4a}
+:root{--bg:#07261d;--panel:#0f3a2d;--ink:#fff;--gold:#e9c46a;--red:#c0394a;--muted:#b9d1c8;--line:#2c5f4e;--field:#5f8f7e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,sans-serif}
 main{position:relative;max-width:420px;margin:auto;padding:20px 24px 32px}
@@ -21,13 +21,13 @@ section{display:flex;flex-direction:column;gap:12px}
 input,button{font:inherit;height:48px;width:100%;border-radius:14px;padding:0 16px}
 input{background:var(--panel);color:var(--ink);border:1px solid var(--field)}
 input::placeholder{color:var(--muted)}
-button{border:0;border-radius:24px;background:var(--gold);color:#111;font-weight:600;cursor:pointer}
+button{border:0;border-radius:24px;background:var(--gold);color:#07261d;font-weight:600;cursor:pointer}
 button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)}
 button.link{background:none;color:var(--gold);height:auto;padding:4px;font-weight:400;text-decoration:underline}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
 .muted{color:var(--muted);text-align:center;font-size:14px}
 #msg{color:#ff9a9a;text-align:center;margin:4px 0;min-height:20px;font-size:13px}
-#expired{border-color:var(--red);background:#2a1417;color:#ffc9cd}
+#expired{border-color:#e07a5f;background:#3a2a24;color:#ffd9cf}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{border-radius:10px}
@@ -35,28 +35,32 @@ button.link{background:none;color:var(--gold);height:auto;padding:4px;font-weigh
 .me{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);color:var(--gold);font-size:18px;border:2px solid var(--gold)}
 .panel{position:absolute;right:24px;top:72px;width:min(320px,calc(100% - 48px));z-index:5;background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 12px 28px #000c;display:flex;flex-direction:column;gap:12px;text-align:left}
 .ph{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
-#avatar{flex:none;width:52px;height:52px;border-radius:50%;background:var(--gold);color:#111;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
+#avatar{flex:none;width:52px;height:52px;border-radius:50%;background:var(--gold);color:#07261d;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
 #who{font-size:13px;color:var(--muted)}
-.codebox{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#221d0e;border:1px solid #5a4a1a;border-radius:14px;padding:10px 14px}
+.codebox{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#133f31;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .codebox small{display:block;color:var(--muted)}
 .codebox b{font-size:22px;letter-spacing:3px;color:var(--gold)}
 .codebox button{width:auto;height:36px;padding:0 14px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px}td:first-child{text-align:left}
-.welcome{background:var(--panel);border-left:4px solid var(--red);border-radius:14px;padding:14px 16px;text-align:left}
-.wname{font-family:'Playfair Display',serif;font-size:22px}
-.winfo{font-size:12px;color:var(--muted);margin-top:2px}
-.onl{margin-top:8px;font-size:12px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--gold);border-radius:20px;padding:16px}
+.welcome small{color:var(--muted)}
+.wname{font-family:'Playfair Display',serif;font-size:26px;color:var(--gold);overflow-wrap:anywhere}
+.side{text-align:right;font-size:12px;color:var(--muted)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-right:6px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.grid button.face{position:relative;height:178px;border-radius:14px;background:linear-gradient(160deg,#fff,#f4efe2);border:2px solid var(--gold);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;box-shadow:0 8px 18px #000a;transition:transform .15s}
-.grid button.face.red{color:var(--red)}
-.grid button.face:hover{transform:translateY(-4px)}
-.face .big{font-size:54px;line-height:1}
-.face b{font-family:'Playfair Display',serif;font-size:19px;color:#111;margin-top:6px}
-.face small{font-size:11px;color:#555}
-.face .ix{position:absolute;font-size:15px;line-height:1}
-.face .tl{top:8px;left:10px}.face .br{bottom:8px;right:10px;transform:rotate(180deg)}
-.friendbar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.friendbar{background:var(--gold);color:#07261d;border-radius:20px;padding:16px;text-align:left}
+.friendbar small{display:block;margin-bottom:10px}
+.friendbar input{background:#ffffffaa;color:#07261d;border:0}
+.friendbar input::placeholder{color:#3d5a4f}
+.friendbar button{background:#07261d;color:#fff}
+.friendbar .muted{color:#07261d;text-align:left}
+.grid{display:flex;flex-direction:column;gap:12px}
+.grid button.row{display:flex;align-items:center;gap:14px;height:auto;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);color:#fff;text-align:left;font-weight:400}
+.grid button.row:hover{border-color:var(--gold)}
+.ic{flex:none;width:56px;height:56px;border-radius:50%;background:var(--c);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff}
+.tx{flex:1;display:flex;flex-direction:column}
+.tx b{font-family:'Playfair Display',serif;font-size:20px;font-weight:700}
+.tx small{font-size:12px;color:var(--muted)}
+.go{border:1px solid var(--gold);color:var(--gold);border-radius:16px;padding:6px 16px;font-size:13px;font-weight:600}
 .row2{display:flex;gap:8px}
 .row2 input{flex:1;min-width:0}
 .row2 button{width:auto;padding:0 20px}
@@ -72,12 +76,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px}td:fi
 button.plan{position:relative;height:auto;padding:22px 8px 16px;border-radius:20px;background:var(--panel);color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;gap:2px;align-items:center}
 button.plan b{font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)}
 button.plan small{color:var(--muted);font-weight:400}
-button.plan.on{border-color:var(--gold);background:#221d0e}
+button.plan.on{border-color:var(--gold);background:#1a4d3d}
 .tag{position:absolute;top:-10px;background:var(--red);color:#fff;font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px}
 .step{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:18px;padding:14px;border:1px solid var(--line)}
 .step small{color:var(--muted)}
 .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#111;font-weight:600;display:flex;align-items:center;justify-content:center}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#07261d;font-weight:600;display:flex;align-items:center;justify-content:center}
 .upi{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 .upi button{width:auto;height:36px;padding:0 14px}
 dialog{background:var(--panel);color:var(--ink);border:2px solid var(--gold);border-radius:18px;width:300px;text-align:center}
@@ -91,15 +95,15 @@ body.wide main{max-width:980px}
 .kpi b{display:block;font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tabs button{width:auto;height:36px;padding:0 14px;font-size:14px;background:transparent;color:var(--gold);border:1px solid var(--gold)}
-.tabs button.on{background:var(--gold);color:#111}
+.tabs button.on{background:var(--gold);color:#07261d}
 .list{display:flex;flex-direction:column;gap:8px}
 .arow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;overflow-wrap:anywhere}
-.arow .av{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#111;display:flex;align-items:center;justify-content:center;font-weight:600}
+.arow .av{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#07261d;display:flex;align-items:center;justify-content:center;font-weight:600}
 .arow small{display:block;color:var(--muted)}
 .acts{display:flex;flex-direction:column;gap:6px;min-width:92px}
 .acts button{height:34px;font-size:13px;padding:0 12px}
 .badge{text-align:center;font-size:12px;font-weight:600;border-radius:10px;padding:3px 10px;color:#fff}
-.b-pending{background:var(--gold);color:#111}.b-active{background:#1f8f5f}.b-expired{background:#666}.b-rejected{background:var(--red)}
+.b-pending{background:var(--gold);color:#07261d}.b-active{background:#1f8f5f}.b-expired{background:#666}.b-rejected{background:var(--red)}
 @media(max-width:480px){.arow{grid-template-columns:44px 1fr}.acts{grid-column:1/-1;flex-direction:row}.acts>*{flex:1}}
 </style>
 </head>
@@ -148,12 +152,15 @@ body.wide main{max-width:980px}
 </section>
 
 <section id="lobby" hidden>
-  <div class="welcome"><div class="wname" id="wname"></div><div class="winfo" id="winfo"></div><div class="onl"><span class="dot"></span><span id="online">Checking who is online...</span></div></div>
+  <div class="welcome"><div><small>Welcome back</small><div class="wname" id="wname"></div></div><div class="side"><div><span class="dot"></span><span id="online">Checking who is online...</span></div><div id="winfo"></div></div></div>
   <button id="adminBtn" hidden></button>
+  <div class="friendbar"><b>Play Teen Patti with a friend</b><small>Share your player code, or enter theirs.</small><div class="row2"><input id="lcode" maxlength="6" placeholder="Friend code" aria-label="Friend code" style="text-transform:uppercase;letter-spacing:2px"><button id="linvite">Invite</button></div><p id="lmsg" class="muted" style="margin:6px 0 0"></p></div>
   <div class="grid">
-    <button class="face" onclick="location.href='rummy.html'"><span class="ix tl">A<br>♠&#xFE0E;</span><span class="ix br">A<br>♠&#xFE0E;</span><span class="big">♠&#xFE0E;</span><b>Rummy</b><small>13 cards</small></button><button class="face red" onclick="location.href='teenpatti.html'"><span class="ix tl">A<br>♥&#xFE0E;</span><span class="ix br">A<br>♥&#xFE0E;</span><span class="big">♥&#xFE0E;</span><b>Teen Patti</b><small>3 cards</small></button><button class="face" onclick="location.href='bluff.html'"><span class="ix tl">A<br>♣&#xFE0E;</span><span class="ix br">A<br>♣&#xFE0E;</span><span class="big">♣&#xFE0E;</span><b>Bluff</b><small>Call it out</small></button><button class="face red" onclick="location.href='sequence.html'"><span class="ix tl">A<br>♦&#xFE0E;</span><span class="ix br">A<br>♦&#xFE0E;</span><span class="big">♦&#xFE0E;</span><b>Sequence</b><small>5 in a row</small></button>
+    <button class="row" style="--c:#1f6b52" onclick="location.href='rummy.html'"><span class="ic">♠&#xFE0E;</span><span class="tx"><b>Rummy</b><small>13 cards, sets and sequences</small></span><span class="go">Play</span></button>
+    <button class="row" style="--c:#8c2036" onclick="location.href='teenpatti.html'"><span class="ic">♥&#xFE0E;</span><span class="tx"><b>Teen Patti</b><small>3 cards, best hand wins</small></span><span class="go">Play</span></button>
+    <button class="row" style="--c:#33428a" onclick="location.href='bluff.html'"><span class="ic">♣&#xFE0E;</span><span class="tx"><b>Bluff</b><small>Call it out</small></span><span class="go">Play</span></button>
+    <button class="row" style="--c:#7a5216" onclick="location.href='sequence.html'"><span class="ic">♦&#xFE0E;</span><span class="tx"><b>Sequence</b><small>Five in a row</small></span><span class="go">Play</span></button>
   </div>
-  <div class="friendbar"><div class="row2"><input id="lcode" maxlength="6" placeholder="Friend code" aria-label="Friend code" style="text-transform:uppercase;letter-spacing:2px"><button id="linvite">Invite</button></div><p id="lmsg" class="muted" style="margin:6px 0 0"></p></div>
 </section>
 
 <section id="admin" hidden>
@@ -216,7 +223,7 @@ document.querySelectorAll(".grid button:enabled").forEach(b => {
     const computer = ["Play with computer", () => location.href = page];
     ask("How do you want to play?", [computer, ["Play with a friend (code)", () => {
       if (page !== "teenpatti.html") return ask("Playing with a friend is ready for Teen Patti only.", [computer]);
-      $("lmsg").textContent = "Enter your friend's code below, then tap Invite.";
+      $("lmsg").textContent = "Enter your friend's code above, then tap Invite.";
       $("lcode").focus();
     }]]);
   };
@@ -280,7 +287,7 @@ function profile(name, info) {
   const uid = auth.currentUser.uid;
   localStorage.setItem("pz_uid", uid);
   $("pname").textContent = name;
-  $("wname").textContent = "Welcome back, " + name;
+  $("wname").textContent = name;
   $("winfo").textContent = info.replace("\n", " · ");
   $("avatar").textContent = $("me").textContent = name[0].toUpperCase();
   const code = codeFor(uid);
