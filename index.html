@@ -105,6 +105,13 @@ body.wide main{max-width:980px}
 .badge{text-align:center;font-size:12px;font-weight:600;border-radius:10px;padding:3px 10px;color:#fff}
 .b-pending{background:var(--gold);color:#07261d}.b-active{background:#1f8f5f}.b-expired{background:#666}.b-rejected{background:var(--red)}
 @media(max-width:480px){.arow{grid-template-columns:44px 1fr}.acts{grid-column:1/-1;flex-direction:row}.acts>*{flex:1}}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.sbox h3{margin:0;font-family:'Playfair Display',serif;color:var(--gold)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld.chk{flex-direction:row;align-items:center;gap:8px}
+.fld.chk input{width:auto;height:auto}
+#adminSettings{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
 <body>
@@ -122,7 +129,7 @@ body.wide main{max-width:980px}
 <p id="msg" role="alert"></p>
 
 <section id="login" hidden class="compact">
-  <div class="chips"><span>Day pass <b>₹500</b> / 24 hours</span><span>Monthly <b>₹12,000</b> / 30 days</span></div>
+  <div class="chips" id="chips"><span>Day pass <b>₹500</b> / 24 hours</span><span>Monthly <b>₹12,000</b> / 30 days</span></div>
   <button id="google">Continue with Google</button>
   <div class="or">or use email</div>
   <input id="email" type="email" placeholder="Email" aria-label="Email">
@@ -133,17 +140,22 @@ body.wide main{max-width:980px}
 
 <section id="pay" hidden>
   <div class="box" id="expired" hidden></div>
+  <div class="box" id="closed" hidden>New requests are paused for now. Please check back later.</div>
   <h2>Choose your pass</h2>
   <input type="hidden" id="plan" value="day">
   <div class="plans">
     <button type="button" class="plan on" data-plan="day" data-price="500"><small>Day pass</small><b>₹500</b><small>24 hours</small></button>
-    <button type="button" class="plan" data-plan="month" data-price="12,000"><span class="tag">Save 20%</span><small>Monthly pass</small><b>₹12,000</b><small>30 days</small></button>
+    <button type="button" class="plan" data-plan="month" data-price="12,000"><span class="tag" id="savetag">Save 20%</span><small>Monthly pass</small><b>₹12,000</b><small>30 days</small></button>
   </div>
   <div class="step"><span class="num">1</span><div class="grow"><small>Pay <b id="amount">₹500</b> to this UPI ID</small><div class="upi"><b id="upi">[YOUR UPI ID]</b><button type="button" id="copy" class="alt">Copy</button></div></div></div>
   <div class="step"><span class="num">2</span><div class="grow"><small>Enter the 12-digit UTR from your UPI app</small>
     <input id="utr" inputmode="numeric" maxlength="12" placeholder="12-digit UTR number" aria-label="UPI transaction reference"></div></div>
   <button id="send">Submit for approval</button>
   <p class="muted">Access fee only. No betting, no cash prizes, no winnings.</p>
+</section>
+
+<section id="blocked" hidden>
+  <div class="box">Your account is blocked.<br>Please contact support.</div>
 </section>
 
 <section id="wait" hidden>
@@ -168,6 +180,7 @@ body.wide main{max-width:980px}
   <div id="kpis" class="kpis"></div>
   <input id="adminSearch" placeholder="Search by name or UTR" aria-label="Search players">
   <div id="tabs" class="tabs"></div>
+  <div id="adminSettings" hidden></div>
   <div id="adminList" class="list"></div>
 </section>
 
@@ -178,7 +191,7 @@ body.wide main{max-width:980px}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, onValue, get, push, set, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getFirestore, doc, collection, onSnapshot, updateDoc, Timestamp, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, collection, onSnapshot, updateDoc, setDoc, Timestamp, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase web config here
 const firebaseConfig = {
@@ -305,7 +318,7 @@ function profile(name, info) {
 addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 const show = id => {
-  ["login","pay","wait","lobby","admin"].forEach(s => $(s).hidden = s !== id);
+  ["login","pay","wait","blocked","lobby","admin"].forEach(s => $(s).hidden = s !== id);
   document.body.classList.toggle("wide", id === "admin");
   (id === "lobby" || id === "admin" ? goOnline() : goOffline());
 };
@@ -348,12 +361,48 @@ $("send").onclick = run(async () => {
 });
 
 const ADMIN_UID = "bS5enBJnuJRzZ9GDzGhmTKlZP7G3";
-const DAYS = { day: 1, month: 30 };
-document.querySelectorAll(".plan").forEach(b => b.onclick = () => {
+const DEFAULTS = { day: { price: 500, days: 1, on: true }, month: { price: 12000, days: 30, on: true }, open: true, max: 0, upi: "[YOUR UPI ID]" };
+let cfg = JSON.parse(JSON.stringify(DEFAULTS));
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
+const span = d => d === 1 ? "24 hours" : d + " days";
+const planName = k => k === "day" ? "Day pass" : "Monthly pass";
+function pick(b) {
   document.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === b));
   $("plan").value = b.dataset.plan;
-  $("amount").textContent = "₹" + b.dataset.price;
-});
+  $("amount").textContent = money(cfg[b.dataset.plan].price);
+}
+function applyCfg() {
+  $("chips").replaceChildren(...["day", "month"].filter(k => cfg[k].on).map(k => {
+    const e = document.createElement("span"), b = document.createElement("b");
+    b.textContent = money(cfg[k].price);
+    e.append(planName(k) + " ", b, " / " + span(cfg[k].days));
+    return e;
+  }));
+  document.querySelectorAll(".plan").forEach(b => {
+    const p = cfg[b.dataset.plan];
+    b.hidden = !p.on;
+    b.querySelector("b").textContent = money(p.price);
+    b.querySelectorAll("small")[1].textContent = span(p.days);
+  });
+  const both = cfg.day.on && cfg.month.on;
+  const save = both ? Math.round((1 - (cfg.month.price / cfg.month.days) / (cfg.day.price / cfg.day.days)) * 100) : 0;
+  $("savetag").hidden = save <= 0;
+  $("savetag").textContent = "Save " + save + "%";
+  $("upi").textContent = cfg.upi;
+  $("closed").hidden = cfg.open;
+  $("send").disabled = !cfg.open;
+  const plans = [...document.querySelectorAll(".plan")];
+  pick(plans.find(b => b.classList.contains("on") && !b.hidden) || plans.find(b => !b.hidden) || plans[0]);
+}
+document.querySelectorAll(".plan").forEach(b => b.onclick = () => pick(b));
+onSnapshot(doc(db, "settings", "plans"), snap => {
+  if (snap.exists()) {
+    const d = snap.data();
+    cfg = { ...DEFAULTS, ...d, day: { ...DEFAULTS.day, ...d.day }, month: { ...DEFAULTS.month, ...d.month } };
+  }
+  applyCfg();
+  if (adminTab === "settings") renderAdmin();
+}, () => {});
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("upi").textContent); $("copy").textContent = "Copied"; }
   catch { $("copy").textContent = "Select and copy"; }
@@ -361,45 +410,97 @@ $("copy").onclick = async () => {
 };
 let adminStop;
 
-const PRICE = { day: 500, month: 12000 };
-const money = n => "₹" + n.toLocaleString("en-IN");
-let adminRows = [], adminTab = "pending", adminQuery = "";
+let adminRows = [], adminTab = "pending", adminQuery = "", settingsNote = "";
 const statusOf = p => p.status === "approved" ? (p.expiresAt?.toMillis() > Date.now() ? "active" : "expired") : p.status;
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const activeCount = () => adminRows.filter(r => r.st === "active").length;
 function adminButton(text, cls, fn) {
   const b = mk("button", cls, text);
   b.onclick = () => fn().catch(e => say(e.message));
   return b;
 }
+function rowActions(r) {
+  const ref = doc(db, "passes", r.id), plan = cfg[r.p.plan] || DEFAULTS[r.p.plan];
+  const set = data => updateDoc(ref, data);
+  // grant or extend a pass; new active passes respect the player limit
+  const grant = (from, paid) => {
+    if (cfg.max > 0 && r.st !== "active" && activeCount() >= cfg.max) {
+      say("Player limit reached (" + cfg.max + "). Raise it in Settings or revoke someone.");
+      return Promise.resolve();
+    }
+    say("");
+    return set({ status: "approved", expiresAt: Timestamp.fromMillis(from + plan.days * 86400000), ...(paid ? { paid: plan.price } : {}) });
+  };
+  const block = adminButton("Block", "alt", () => set({ status: "blocked" }));
+  const reject = adminButton("Reject", "alt", () => set({ status: "rejected" }));
+  switch (r.st) {
+    case "pending": return [adminButton("Approve", "", () => grant(Date.now(), true)), reject, block];
+    case "active": return [adminButton("Extend", "", () => grant(r.p.expiresAt.toMillis(), false)), adminButton("Revoke", "alt", () => set({ status: "rejected" })), block];
+    case "expired": return [adminButton("Renew", "", () => grant(Date.now(), false)), block];
+    case "rejected": return [adminButton("Approve", "", () => grant(Date.now(), false)), block];
+    default: return [adminButton("Unblock", "", () => set({ status: "rejected" }))];
+  }
+}
 function adminRow(r) {
   const row = mk("div", "arow");
   row.append(mk("div", "av", (r.p.name || "?")[0].toUpperCase()));
   const info = mk("div");
-  info.append(mk("b", "", r.p.name), mk("small", "", (r.p.plan === "day" ? "Day pass" : "Monthly pass") + " · UTR " + r.p.utr),
+  info.append(mk("b", "", r.p.name), mk("small", "", planName(r.p.plan) + " · UTR " + r.p.utr + (r.p.paid ? " · Paid " + money(r.p.paid) : "")),
     mk("small", "", "Requested " + (r.p.createdAt?.toDate().toLocaleString("en-IN") ?? "-") + (r.p.expiresAt ? " · Expires " + r.p.expiresAt.toDate().toLocaleString("en-IN") : "")));
   const acts = mk("div", "acts");
-  acts.append(mk("div", "badge b-" + r.st, r.st[0].toUpperCase() + r.st.slice(1)));
-  if (r.st === "pending") {
-    const ref = doc(db, "passes", r.id);
-    acts.append(
-      adminButton("Approve", "", () => updateDoc(ref, { status: "approved", expiresAt: Timestamp.fromMillis(Date.now() + DAYS[r.p.plan] * 86400000) })),
-      adminButton("Reject", "alt", () => updateDoc(ref, { status: "rejected" })));
-  }
+  acts.append(mk("div", "badge b-" + r.st, r.st[0].toUpperCase() + r.st.slice(1)), ...rowActions(r));
   row.append(info, acts);
   return row;
 }
+function field(label, type, value, id) {
+  const w = mk("label", "fld" + (type === "checkbox" ? " chk" : ""));
+  const i = mk("input"); i.id = id; i.type = type;
+  if (type === "checkbox") i.checked = value; else i.value = value;
+  w.append(...(type === "checkbox" ? [i, mk("span", "", label)] : [mk("span", "", label), i]));
+  return w;
+}
+function renderSettings() {
+  const grid = mk("div", "sgrid");
+  for (const k of ["day", "month"]) {
+    const box = mk("div", "sbox"); box.append(mk("h3", "", planName(k)),
+      field("Enabled", "checkbox", cfg[k].on, "s_" + k + "_on"), field("Price (₹)", "number", cfg[k].price, "s_" + k + "_price"), field("Days of access", "number", cfg[k].days, "s_" + k + "_days"));
+    grid.append(box);
+  }
+  const box = mk("div", "sbox"); box.append(mk("h3", "", "Players and payment"),
+    field("Max active players (0 = no limit)", "number", cfg.max, "s_max"), field("Accept new pass requests", "checkbox", cfg.open, "s_open"), field("UPI ID shown to players", "text", cfg.upi, "s_upi"));
+  grid.append(box);
+  const save = adminButton("Save settings", "", async () => {
+    const n = id => Number($(id).value), whole = (v, min) => Number.isInteger(v) && v >= min;
+    const next = { max: n("s_max"), open: $("s_open").checked, upi: $("s_upi").value.trim() };
+    for (const k of ["day", "month"]) next[k] = { on: $("s_" + k + "_on").checked, price: n("s_" + k + "_price"), days: n("s_" + k + "_days") };
+    if (!whole(next.max, 0) || ![next.day, next.month].every(p => whole(p.price, 1) && whole(p.days, 1))) return say("Prices, days and the limit must be whole numbers (price and days at least 1).");
+    if (!next.day.on && !next.month.on) return say("Keep at least one plan enabled.");
+    if (!next.upi) return say("Enter your UPI ID.");
+    say("");
+    await setDoc(doc(db, "settings", "plans"), next);
+    settingsNote = "Saved.";
+    renderAdmin();
+  });
+  $("adminSettings").replaceChildren(grid, save, mk("p", "muted", settingsNote));
+  settingsNote = "";
+}
 function renderAdmin() {
   const count = k => adminRows.filter(r => r.st === k).length;
-  const collected = adminRows.filter(r => r.p.status === "approved").reduce((t, r) => t + (PRICE[r.p.plan] || 0), 0);
+  const collected = adminRows.reduce((t, r) => t + (r.p.paid ?? (r.p.status === "approved" ? (cfg[r.p.plan]?.price ?? 0) : 0)), 0);
+  const settings = adminTab === "settings";
   $("adminBtn").hidden = false;
   $("adminBtn").textContent = "Admin dashboard (" + count("pending") + " pending)";
-  $("kpis").replaceChildren(...[["Pending", count("pending")], ["Active now", count("active")], ["Expired", count("expired")], ["Passes approved", money(collected)]]
+  $("kpis").replaceChildren(...[["Pending", count("pending")], ["Active now", count("active") + (cfg.max > 0 ? " / " + cfg.max : "")], ["Expired", count("expired")], ["Blocked", count("blocked")], ["Approved payments", money(collected)]]
     .map(([l, v]) => { const k = mk("div", "kpi"); k.append(mk("small", "", l), mk("b", "", String(v))); return k; }));
-  $("tabs").replaceChildren(...["pending", "active", "expired", "rejected", "all"].map(t => {
-    const b = mk("button", t === adminTab ? "on" : "", t[0].toUpperCase() + t.slice(1) + (t === "all" ? " (" + adminRows.length + ")" : " (" + count(t) + ")"));
+  $("tabs").replaceChildren(...["pending", "active", "expired", "rejected", "blocked", "all", "settings"].map(t => {
+    const label = t === "settings" ? "Settings" : t[0].toUpperCase() + t.slice(1) + " (" + (t === "all" ? adminRows.length : count(t)) + ")";
+    const b = mk("button", t === adminTab ? "on" : "", label);
     b.onclick = () => { adminTab = t; renderAdmin(); };
     return b;
   }));
+  $("adminSearch").hidden = $("adminList").hidden = settings;
+  $("adminSettings").hidden = !settings;
+  if (settings) return renderSettings();
   const q = adminQuery.toLowerCase();
   const list = adminRows.filter(r => (adminTab === "all" || r.st === adminTab) && (r.p.name + " " + r.p.utr).toLowerCase().includes(q));
   $("adminList").replaceChildren(...(list.length ? list.map(adminRow) : [mk("p", "muted", "Nothing here.")]));
@@ -444,11 +545,12 @@ onAuthStateChanged(auth, user => {
     const active = p?.status === "approved" && p.expiresAt?.toMillis() > Date.now();
     if (active) {
       const end = p.expiresAt.toDate();
-      profile(p.name.split("@")[0], (p.plan === "day" ? "Day pass, ₹500" : "Monthly pass, ₹12,000") + "\nValid till " + end.toLocaleString("en-IN"));
+      profile(p.name.split("@")[0], planName(p.plan) + ", " + money(p.paid ?? cfg[p.plan].price) + "\nValid till " + end.toLocaleString("en-IN"));
       // recheck at expiry (browsers cap timers at about 24 days)
       timer = setTimeout(() => update(snap), Math.min(end - Date.now() + 1000, 2147483647));
       return show("lobby");
     }
+    if (p?.status === "blocked") return show("blocked");
     if (p?.status === "pending") {
       $("ref").textContent = "UTR: " + p.utr;
       return show("wait");
@@ -456,7 +558,7 @@ onAuthStateChanged(auth, user => {
     if (p?.status === "rejected") say("Payment not verified. Submit a correct UTR.");
     if (p?.status === "approved") {
       $("expired").hidden = false;
-      $("expired").textContent = "Your " + (p.plan === "day" ? "day" : "monthly") + " pass expired on " +
+      $("expired").textContent = "Your " + planName(p.plan).toLowerCase() + " expired on " +
         p.expiresAt.toDate().toLocaleString("en-IN") + ". Renew below.";
     }
     show("pay");
